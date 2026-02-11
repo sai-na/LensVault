@@ -33,19 +33,23 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         length: widget.results.length,
         vsync: this,
       );
-      _tabController!.addListener(() {
-        if (!_tabController!.indexIsChanging) {
-          setState(() => _currentTab = _tabController!.index);
-        }
-      });
+      _tabController!.addListener(_onTabChanged);
     }
     _textControllers = widget.results
         .map((r) => TextEditingController(text: r.extractedText))
         .toList();
   }
 
+  void _onTabChanged() {
+    if (!mounted) return;
+    if (!_tabController!.indexIsChanging) {
+      setState(() => _currentTab = _tabController!.index);
+    }
+  }
+
   @override
   void dispose() {
+    _tabController?.removeListener(_onTabChanged);
     _tabController?.dispose();
     for (final c in _textControllers) {
       c.dispose();
