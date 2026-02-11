@@ -264,7 +264,7 @@
       "id": 7,
       "title": "Local Database & Scan History",
       "description": "Set up encrypted local database with Drift + SQLCipher for persistent scan storage and build a history screen with grid/list view.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5,
         6
@@ -277,7 +277,7 @@
           "id": 1,
           "title": "Set up Drift database with SQLCipher encryption",
           "description": "Configure Drift with SQLCipher, generate encryption key via flutter_secure_storage, create AppDatabase class",
-          "status": "pending",
+          "status": "done",
           "dependencies": [],
           "details": "Create lib/data/database/app_database.dart. Define Scans table class with Drift annotations. Use NativeDatabase with sqlcipher_flutter_libs. Generate random encryption key on first launch, store in flutter_secure_storage (Android Keystore backed). Run build_runner to generate .g.dart files."
         },
@@ -285,7 +285,7 @@
           "id": 2,
           "title": "Create ScanRepository with CRUD operations",
           "description": "Implement repository pattern for scan data access",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             1
           ],
@@ -295,7 +295,7 @@
           "id": 3,
           "title": "Build history screen with grid/list view",
           "description": "Create HistoryScreen showing all past scans with view toggle and FAB",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             2
           ],
@@ -305,7 +305,7 @@
           "id": 4,
           "title": "Implement scan deletion and detail navigation",
           "description": "Add long-press delete with confirmation and tap-to-view navigation",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             3
           ],

@@ -2,21 +2,24 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-class ResultsScreen extends StatefulWidget {
+class ResultsScreen extends ConsumerStatefulWidget {
   final List<ScanResult> results;
 
   const ResultsScreen({super.key, required this.results});
 
   @override
-  State<ResultsScreen> createState() => _ResultsScreenState();
+  ConsumerState<ResultsScreen> createState() => _ResultsScreenState();
 }
 
-class _ResultsScreenState extends State<ResultsScreen>
+class _ResultsScreenState extends ConsumerState<ResultsScreen>
     with SingleTickerProviderStateMixin {
+  bool _isSaved = false;
   TabController? _tabController;
   late List<TextEditingController> _textControllers;
   int _currentTab = 0;
@@ -86,6 +89,31 @@ class _ResultsScreenState extends State<ResultsScreen>
     );
   }
 
+  Future<void> _saveToHistory() async {
+    final repo = await ref.read(scanRepositoryProvider.future);
+    for (var i = 0; i < widget.results.length; i++) {
+      final result = widget.results[i];
+      final updatedResult = ScanResult(
+        id: result.id,
+        imagePath: result.imagePath,
+        extractedText: _textControllers[i].text,
+        textBlocks: result.textBlocks,
+        createdAt: result.createdAt,
+        scanType: result.scanType,
+      );
+      await repo.saveScan(updatedResult);
+    }
+    setState(() => _isSaved = true);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Saved to history'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -99,6 +127,12 @@ class _ResultsScreenState extends State<ResultsScreen>
         ),
         title: const Text('Scan Results'),
         actions: [
+          IconButton(
+            key: const ValueKey('save_button'),
+            icon: Icon(_isSaved ? Icons.check : Icons.save),
+            tooltip: _isSaved ? 'Saved' : 'Save to history',
+            onPressed: _isSaved ? null : _saveToHistory,
+          ),
           IconButton(
             key: const ValueKey('split_view_button'),
             icon: Icon(_isSplitView ? Icons.view_stream : Icons.vertical_split),

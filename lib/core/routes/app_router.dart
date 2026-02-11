@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/screens/camera_screen.dart';
+import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
@@ -11,6 +12,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/',
       builder: (context, state) => const HomeScreen(),
+    ),
+    GoRoute(
+      path: '/history',
+      builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
       path: '/camera',

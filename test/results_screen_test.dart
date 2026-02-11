@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
@@ -15,8 +16,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ResultsScreen(results: [result]),
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: [result]),
+          ),
         ),
       );
 
@@ -38,8 +41,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ResultsScreen(results: [result]),
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: [result]),
+          ),
         ),
       );
 
@@ -66,8 +71,10 @@ void main() {
       ];
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ResultsScreen(results: results),
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: results),
+          ),
         ),
       );
 
@@ -86,12 +93,13 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ResultsScreen(results: [result]),
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: [result]),
+          ),
         ),
       );
 
-      // Find the TextField and verify it contains the OCR text
       final textField = find.byType(TextField);
       expect(textField, findsOneWidget);
     });
@@ -106,17 +114,39 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ResultsScreen(results: [result]),
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: [result]),
+          ),
         ),
       );
 
-      // Tap share menu
       await tester.tap(find.byKey(const ValueKey('share_menu')));
       await tester.pumpAndSettle();
 
       expect(find.text('Share text'), findsOneWidget);
       expect(find.text('Share with image'), findsOneWidget);
+    });
+
+    testWidgets('shows save button', (tester) async {
+      final result = ScanResult(
+        id: '1',
+        imagePath: '/tmp/test.jpg',
+        extractedText: 'Some text',
+        textBlocks: const [],
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: ResultsScreen(results: [result]),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('save_button')), findsOneWidget);
+      expect(find.byIcon(Icons.save), findsOneWidget);
     });
   });
 }

@@ -21,6 +21,7 @@ dependencies:
 
   # Database
   drift: ^2.22.1
+  sqlite3: ^2.9.4
   sqlcipher_flutter_libs: ^0.6.5
 
   # Security

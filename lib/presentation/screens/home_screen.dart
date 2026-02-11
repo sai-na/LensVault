@@ -11,6 +11,14 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('LensVault'),
+        actions: [
+          IconButton(
+            key: const ValueKey('history_button'),
+            icon: const Icon(Icons.history),
+            tooltip: 'Scan History',
+            onPressed: () => context.push('/history'),
+          ),
+        ],
       ),
       body: Center(
         child: Column(
