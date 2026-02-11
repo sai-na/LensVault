@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/presentation/screens/camera_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
+import 'package:lens_vault/presentation/screens/preview_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -17,25 +17,9 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/preview',
       builder: (context, state) {
-        final imagePath = state.extra as String;
-        return PreviewPlaceholder(imagePath: imagePath);
+        final imagePaths = state.extra as List<String>;
+        return PreviewScreen(imagePaths: imagePaths);
       },
     ),
   ],
 );
-
-/// Temporary placeholder until the preview/results screen is built.
-class PreviewPlaceholder extends StatelessWidget {
-  final String imagePath;
-  const PreviewPlaceholder({super.key, required this.imagePath});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Preview')),
-      body: Center(
-        child: Text('Captured: $imagePath'),
-      ),
-    );
-  }
-}

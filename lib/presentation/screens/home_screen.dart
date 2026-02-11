@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('LensVault'),
@@ -35,10 +37,19 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/camera'),
+        onPressed: () => _startScan(context, ref),
         icon: const Icon(Icons.camera_alt),
         label: const Text('Scan'),
       ),
     );
+  }
+
+  Future<void> _startScan(BuildContext context, WidgetRef ref) async {
+    final scanner = ref.read(documentScannerServiceProvider);
+    final images = await scanner.scanDocument();
+
+    if (images.isNotEmpty && context.mounted) {
+      context.push('/preview', extra: images);
+    }
   }
 }

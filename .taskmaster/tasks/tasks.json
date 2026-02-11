@@ -107,7 +107,7 @@
       "id": 3,
       "title": "Auto Edge Detection & Perspective Correction",
       "description": "Detect document boundaries in camera preview and apply perspective correction to captured images.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         2
       ],

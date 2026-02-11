@@ -92,7 +92,7 @@ class _CameraScreenState extends State<CameraScreen>
     try {
       final image = await _controller!.takePicture();
       if (mounted) {
-        context.push('/preview', extra: image.path);
+        context.push('/preview', extra: [image.path]);
       }
     } catch (e) {
       debugPrint('Capture error: $e');
