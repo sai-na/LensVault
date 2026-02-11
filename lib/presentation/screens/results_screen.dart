@@ -254,19 +254,23 @@ class _ResultPageView extends StatelessWidget {
   Widget _buildSplitView(BuildContext context, ThemeData theme) {
     return Column(
       children: [
-        // Top: Image (pinned)
+        // Top: Image (pinned, pinch-to-zoom, double-tap for full screen)
         Expanded(
           flex: 2,
           child: GestureDetector(
-            onTap: () => _showFullScreenImage(context, result.imagePath),
+            onDoubleTap: () => _showFullScreenImage(context, result.imagePath),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  File(result.imagePath),
-                  width: double.infinity,
-                  fit: BoxFit.contain,
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  child: Image.file(
+                    File(result.imagePath),
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -304,17 +308,21 @@ class _ResultPageView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image preview — tap to view full-screen with zoom
+          // Image preview — pinch to zoom, double-tap for full screen
           GestureDetector(
-            onTap: () => _showFullScreenImage(context, result.imagePath),
+            onDoubleTap: () => _showFullScreenImage(context, result.imagePath),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 300),
-                child: Image.file(
-                  File(result.imagePath),
-                  width: double.infinity,
-                  fit: BoxFit.contain,
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  child: Image.file(
+                    File(result.imagePath),
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -322,7 +330,7 @@ class _ResultPageView extends StatelessWidget {
           const SizedBox(height: 4),
           Center(
             child: Text(
-              'Tap image to zoom',
+              'Pinch to zoom · Double-tap for full screen',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
