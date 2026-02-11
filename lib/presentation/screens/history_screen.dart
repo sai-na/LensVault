@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 
@@ -25,12 +25,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     }
   }
 
-  Future<void> _deleteScan(ScanResult scan) async {
+  Future<void> _deleteProject(Project project) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Scan'),
-        content: const Text('This will permanently delete this scan and its image. Continue?'),
+        title: const Text('Delete Project'),
+        content: Text(
+          'Delete "${project.name}" and all its ${project.scanCount} scan(s)? This cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -45,19 +47,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
 
     if (confirmed == true) {
-      final repo = await ref.read(scanRepositoryProvider.future);
-      await repo.deleteScan(int.parse(scan.id));
+      final repo = await ref.read(projectRepositoryProvider.future);
+      await repo.deleteProject(project.id);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scansAsync = ref.watch(allScansProvider);
+    final projectsAsync = ref.watch(allProjectsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan History'),
+        title: const Text('Projects'),
         actions: [
           IconButton(
             key: const ValueKey('view_toggle'),
@@ -67,19 +69,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ],
       ),
-      body: scansAsync.when(
+      body: projectsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
-          child: Text('Error loading scans: $error'),
+          child: Text('Error loading projects: $error'),
         ),
-        data: (scans) {
-          if (scans.isEmpty) {
+        data: (projects) {
+          if (projects.isEmpty) {
             return _buildEmptyState(theme);
           }
           if (_isGridView) {
-            return _buildGridView(scans, theme);
+            return _buildGridView(projects, theme);
           }
-          return _buildListView(scans, theme);
+          return _buildListView(projects, theme);
         },
       ),
       floatingActionButton: FloatingActionButton(
@@ -96,18 +98,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.history,
+            Icons.folder_outlined,
             size: 80,
             color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
           Text(
-            'No scans yet',
+            'No projects yet',
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
           Text(
-            'Your scanned documents will appear here',
+            'Scan documents and save them as projects',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -123,50 +125,50 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 
-  Widget _buildGridView(List<ScanResult> scans, ThemeData theme) {
+  Widget _buildGridView(List<Project> projects, ThemeData theme) {
     return GridView.builder(
       padding: const EdgeInsets.all(12),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 0.75,
+        childAspectRatio: 0.85,
       ),
-      itemCount: scans.length,
+      itemCount: projects.length,
       itemBuilder: (context, index) {
-        final scan = scans[index];
-        return _ScanGridCard(
-          scan: scan,
-          onTap: () => context.push('/results', extra: [scan]),
-          onLongPress: () => _deleteScan(scan),
+        final project = projects[index];
+        return _ProjectGridCard(
+          project: project,
+          onTap: () => context.push('/project/${project.id}'),
+          onLongPress: () => _deleteProject(project),
         );
       },
     );
   }
 
-  Widget _buildListView(List<ScanResult> scans, ThemeData theme) {
+  Widget _buildListView(List<Project> projects, ThemeData theme) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: scans.length,
+      itemCount: projects.length,
       itemBuilder: (context, index) {
-        final scan = scans[index];
-        return _ScanListTile(
-          scan: scan,
-          onTap: () => context.push('/results', extra: [scan]),
-          onLongPress: () => _deleteScan(scan),
+        final project = projects[index];
+        return _ProjectListTile(
+          project: project,
+          onTap: () => context.push('/project/${project.id}'),
+          onLongPress: () => _deleteProject(project),
         );
       },
     );
   }
 }
 
-class _ScanGridCard extends StatelessWidget {
-  final ScanResult scan;
+class _ProjectGridCard extends StatelessWidget {
+  final Project project;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const _ScanGridCard({
-    required this.scan,
+  const _ProjectGridCard({
+    required this.project,
     required this.onTap,
     required this.onLongPress,
   });
@@ -174,8 +176,7 @@ class _ScanGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final firstLine = scan.extractedText.split('\n').first;
-    final file = File(scan.imagePath);
+    final thumbnailPath = project.firstImagePath;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -186,9 +187,9 @@ class _ScanGridCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: file.existsSync()
+              child: thumbnailPath != null && File(thumbnailPath).existsSync()
                   ? Image.file(
-                      file,
+                      File(thumbnailPath),
                       width: double.infinity,
                       fit: BoxFit.cover,
                     )
@@ -196,26 +197,27 @@ class _ScanGridCard extends StatelessWidget {
                       color: theme.colorScheme.surfaceContainerHighest,
                       child: Center(
                         child: Icon(
-                          Icons.image_not_supported,
+                          Icons.folder,
+                          size: 48,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
             ),
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    firstLine.isEmpty ? 'No text' : firstLine,
-                    maxLines: 2,
+                    project.name,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+                    style: theme.textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
-                    _formatDate(scan.createdAt),
+                    '${project.scanCount} page${project.scanCount == 1 ? '' : 's'} · ${_formatDate(project.createdAt)}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -230,13 +232,13 @@ class _ScanGridCard extends StatelessWidget {
   }
 }
 
-class _ScanListTile extends StatelessWidget {
-  final ScanResult scan;
+class _ProjectListTile extends StatelessWidget {
+  final Project project;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const _ScanListTile({
-    required this.scan,
+  const _ProjectListTile({
+    required this.project,
     required this.onTap,
     required this.onLongPress,
   });
@@ -244,8 +246,7 @@ class _ScanListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final firstLine = scan.extractedText.split('\n').first;
-    final file = File(scan.imagePath);
+    final thumbnailPath = project.firstImagePath;
 
     return ListTile(
       leading: ClipRRect(
@@ -253,12 +254,12 @@ class _ScanListTile extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: file.existsSync()
-              ? Image.file(file, fit: BoxFit.cover)
+          child: thumbnailPath != null && File(thumbnailPath).existsSync()
+              ? Image.file(File(thumbnailPath), fit: BoxFit.cover)
               : Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   child: Icon(
-                    Icons.image_not_supported,
+                    Icons.folder,
                     size: 24,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -266,12 +267,12 @@ class _ScanListTile extends StatelessWidget {
         ),
       ),
       title: Text(
-        firstLine.isEmpty ? 'No text' : firstLine,
+        project.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        _formatDate(scan.createdAt),
+        '${project.scanCount} page${project.scanCount == 1 ? '' : 's'} · ${_formatDate(project.createdAt)}',
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -287,7 +288,7 @@ String _formatDate(DateTime date) {
   final diff = now.difference(date);
 
   if (diff.inDays == 0) {
-    return 'Today ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    return 'Today';
   } else if (diff.inDays == 1) {
     return 'Yesterday';
   } else if (diff.inDays < 7) {

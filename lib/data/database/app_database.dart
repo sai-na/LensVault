@@ -9,6 +9,12 @@ import 'package:sqlite3/open.dart';
 
 part 'app_database.g.dart';
 
+class Projects extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
 class Scans extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get imagePath => text()();
@@ -16,16 +22,31 @@ class Scans extends Table {
   TextColumn get scanType =>
       text().withDefault(const Constant('document'))();
   DateTimeColumn get createdAt => dateTime()();
-  IntColumn get folderId => integer().nullable()();
+  IntColumn get projectId =>
+      integer().nullable().references(Projects, #id)();
   TextColumn get tags => text().nullable()();
 }
 
-@DriftDatabase(tables: [Scans])
+@DriftDatabase(tables: [Projects, Scans])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(projects);
+            // Rename folderId to projectId
+            await customStatement(
+              'ALTER TABLE scans RENAME COLUMN folder_id TO project_id',
+            );
+          }
+        },
+      );
 
   static Future<AppDatabase> create(String encryptionKey) async {
     return AppDatabase(await _openConnection(encryptionKey));

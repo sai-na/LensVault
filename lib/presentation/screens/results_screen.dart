@@ -89,8 +89,47 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     );
   }
 
-  Future<void> _saveToHistory() async {
-    final repo = await ref.read(scanRepositoryProvider.future);
+  Future<void> _saveAsProject() async {
+    final nameController = TextEditingController(
+      text: 'Scan ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}',
+    );
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save Project'),
+        content: TextField(
+          key: const ValueKey('project_name_field'),
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Project name',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, nameController.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    nameController.dispose();
+    if (name == null || name.isEmpty) return;
+
+    final projectRepo = await ref.read(projectRepositoryProvider.future);
+    final scanRepo = await ref.read(scanRepositoryProvider.future);
+
+    final projectId = await projectRepo.createProject(name);
+
     for (var i = 0; i < widget.results.length; i++) {
       final result = widget.results[i];
       final updatedResult = ScanResult(
@@ -101,14 +140,15 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         createdAt: result.createdAt,
         scanType: result.scanType,
       );
-      await repo.saveScan(updatedResult);
+      await scanRepo.saveScan(updatedResult, projectId: projectId);
     }
+
     setState(() => _isSaved = true);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Saved to history'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text('Saved to "$name"'),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -131,7 +171,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             key: const ValueKey('save_button'),
             icon: Icon(_isSaved ? Icons.check : Icons.save),
             tooltip: _isSaved ? 'Saved' : 'Save to history',
-            onPressed: _isSaved ? null : _saveToHistory,
+            onPressed: _isSaved ? null : _saveAsProject,
           ),
           IconButton(
             key: const ValueKey('split_view_button'),

@@ -4,6 +4,7 @@ import 'package:lens_vault/presentation/screens/camera_screen.dart';
 import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
+import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
 
 final appRouter = GoRouter(
@@ -26,6 +27,13 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final imagePaths = state.extra as List<String>;
         return PreviewScreen(imagePaths: imagePaths);
+      },
+    ),
+    GoRoute(
+      path: '/project/:id',
+      builder: (context, state) {
+        final id = int.parse(state.pathParameters['id']!);
+        return ProjectDetailScreen(projectId: id);
       },
     ),
     GoRoute(

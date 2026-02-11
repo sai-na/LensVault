@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/screens/history_screen.dart';
 
 void main() {
   group('HistoryScreen', () {
-    testWidgets('shows empty state when no scans', (tester) async {
+    testWidgets('shows empty state when no projects', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            allScansProvider.overrideWith(
-              (ref) => Stream.value(<ScanResult>[]),
+            allProjectsProvider.overrideWith(
+              (ref) => Stream.value(<Project>[]),
             ),
           ],
           child: const MaterialApp(home: HistoryScreen()),
@@ -20,7 +21,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No scans yet'), findsOneWidget);
+      expect(find.text('No projects yet'), findsOneWidget);
       expect(find.text('Start Scanning'), findsOneWidget);
     });
 
@@ -28,8 +29,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            allScansProvider.overrideWith(
-              (ref) => Stream.value(<ScanResult>[]),
+            allProjectsProvider.overrideWith(
+              (ref) => Stream.value(<Project>[]),
             ),
           ],
           child: const MaterialApp(home: HistoryScreen()),
@@ -44,8 +45,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            allScansProvider.overrideWith(
-              (ref) => Stream.value(<ScanResult>[]),
+            allProjectsProvider.overrideWith(
+              (ref) => Stream.value(<Project>[]),
             ),
           ],
           child: const MaterialApp(home: HistoryScreen()),
@@ -56,22 +57,30 @@ void main() {
       expect(find.byKey(const ValueKey('scan_fab')), findsOneWidget);
     });
 
-    testWidgets('shows scan items when data exists', (tester) async {
-      final scans = [
-        ScanResult(
-          id: '1',
-          imagePath: '/tmp/test.jpg',
-          extractedText: 'Test document text',
-          textBlocks: const [],
+    testWidgets('shows project cards when data exists', (tester) async {
+      final projects = [
+        Project(
+          id: 1,
+          name: 'My Document',
           createdAt: DateTime.now(),
+          scanCount: 3,
+          scans: [
+            ScanResult(
+              id: '1',
+              imagePath: '/tmp/test.jpg',
+              extractedText: 'text',
+              textBlocks: const [],
+              createdAt: DateTime.now(),
+            ),
+          ],
         ),
       ];
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            allScansProvider.overrideWith(
-              (ref) => Stream.value(scans),
+            allProjectsProvider.overrideWith(
+              (ref) => Stream.value(projects),
             ),
           ],
           child: const MaterialApp(home: HistoryScreen()),
@@ -79,7 +88,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No scans yet'), findsNothing);
+      expect(find.text('No projects yet'), findsNothing);
+      expect(find.text('My Document'), findsOneWidget);
+    });
+
+    testWidgets('shows title as Projects', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            allProjectsProvider.overrideWith(
+              (ref) => Stream.value(<Project>[]),
+            ),
+          ],
+          child: const MaterialApp(home: HistoryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Projects'), findsOneWidget);
     });
   });
 }

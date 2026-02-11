@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lens_vault/data/database/app_database.dart';
+import 'package:lens_vault/data/database/app_database.dart' hide Project;
+import 'package:lens_vault/data/repositories/project_repository.dart';
 import 'package:lens_vault/data/repositories/scan_repository.dart';
+import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/services/key_management_service.dart';
 
@@ -21,8 +23,22 @@ final scanRepositoryProvider = FutureProvider<ScanRepository>((ref) async {
   return ScanRepository(db);
 });
 
+final projectRepositoryProvider =
+    FutureProvider<ProjectRepository>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final scanRepo = ScanRepository(db);
+  return ProjectRepository(db, scanRepo);
+});
+
 final allScansProvider = StreamProvider<List<ScanResult>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
   final repo = ScanRepository(db);
   yield* repo.watchAllScans();
+});
+
+final allProjectsProvider = StreamProvider<List<Project>>((ref) async* {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final scanRepo = ScanRepository(db);
+  final projectRepo = ProjectRepository(db, scanRepo);
+  yield* projectRepo.watchAllProjects();
 });

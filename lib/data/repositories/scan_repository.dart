@@ -9,13 +9,16 @@ class ScanRepository {
 
   ScanRepository(this._db);
 
-  Future<int> saveScan(ScanResult result) {
+  Future<int> saveScan(ScanResult result, {int? projectId}) {
     return _db.into(_db.scans).insert(
           ScansCompanion.insert(
             imagePath: result.imagePath,
             extractedText: Value(result.extractedText),
             scanType: Value(result.scanType.name),
             createdAt: result.createdAt,
+            projectId: projectId != null
+                ? Value(projectId)
+                : const Value.absent(),
             tags: const Value.absent(),
           ),
         );
@@ -35,6 +38,14 @@ class ScanRepository {
         .map((rows) => rows.map(_toScanResult).toList());
   }
 
+  Future<List<ScanResult>> getScansByProject(int projectId) async {
+    final rows = await (_db.select(_db.scans)
+          ..where((t) => t.projectId.equals(projectId))
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .get();
+    return rows.map(_toScanResult).toList();
+  }
+
   Future<ScanResult?> getScanById(int id) async {
     final row = await (_db.select(_db.scans)
           ..where((t) => t.id.equals(id)))
@@ -51,6 +62,19 @@ class ScanRepository {
       }
     }
     await (_db.delete(_db.scans)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<void> deleteByProject(int projectId) async {
+    final scans = await getScansByProject(projectId);
+    for (final scan in scans) {
+      final file = File(scan.imagePath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
+    await (_db.delete(_db.scans)
+          ..where((t) => t.projectId.equals(projectId)))
+        .go();
   }
 
   Future<List<ScanResult>> searchScans(String query) async {
