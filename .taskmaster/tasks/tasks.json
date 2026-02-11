@@ -181,7 +181,7 @@
       "id": 5,
       "title": "ML Kit OCR Integration",
       "description": "Integrate Google ML Kit on-device text recognition to extract text from scanned document images.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         1
       ],

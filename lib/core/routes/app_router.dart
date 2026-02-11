@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
+import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/screens/camera_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
+import 'package:lens_vault/presentation/screens/results_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -19,6 +21,13 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final imagePaths = state.extra as List<String>;
         return PreviewScreen(imagePaths: imagePaths);
+      },
+    ),
+    GoRoute(
+      path: '/results',
+      builder: (context, state) {
+        final results = state.extra as List<ScanResult>;
+        return ResultsScreen(results: results);
       },
     ),
   ],

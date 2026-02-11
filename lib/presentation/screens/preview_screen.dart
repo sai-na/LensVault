@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 
 class PreviewScreen extends ConsumerStatefulWidget {
@@ -18,6 +19,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
   late final PageController _pageController;
   late List<String> _imagePaths;
   int _currentPage = 0;
+  bool _isProcessing = false;
 
   @override
   void initState() {
@@ -30,6 +32,34 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _processAndSave() async {
+    setState(() => _isProcessing = true);
+
+    try {
+      final ocrService = ref.read(ocrServiceProvider);
+      final results = <ScanResult>[];
+
+      for (final path in _imagePaths) {
+        final result = await ocrService.processImage(path);
+        results.add(result);
+      }
+
+      if (mounted) {
+        context.go('/results', extra: results);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('OCR processing failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
   }
 
   Future<void> _cropCurrentImage() async {
@@ -67,12 +97,18 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
             onPressed: _cropCurrentImage,
           ),
           FilledButton.icon(
-            onPressed: () {
-              // TODO: Save/process scanned documents
-              context.pop();
-            },
-            icon: const Icon(Icons.check, size: 18),
-            label: const Text('Save'),
+            onPressed: _isProcessing ? null : _processAndSave,
+            icon: _isProcessing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check, size: 18),
+            label: Text(_isProcessing ? 'Processing...' : 'Save'),
           ),
           const SizedBox(width: 8),
         ],
