@@ -1,16 +1,12 @@
 {
   "mcpServers": {
     "flutter-docs": {
-      "command": "npx",
-      "args": ["flutter-mcp"]
+      "command": "/Users/sainath/Library/Python/3.13/bin/flutter-mcp",
+      "args": []
     },
     "marionette": {
       "command": "dart",
       "args": ["run", "marionette_mcp"]
-    },
-    "dcm": {
-      "command": "dcm",
-      "args": ["mcp-server"]
     }
   }
 }

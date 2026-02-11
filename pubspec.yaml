@@ -29,6 +29,8 @@ dependencies:
   # Utilities
   path_provider: ^2.1.5
   path: ^1.9.1
+  camera: ^0.11.3+1
+  permission_handler: ^12.0.1
 
 dev_dependencies:
   flutter_test:
@@ -38,6 +40,7 @@ dev_dependencies:
   # Code Generation
   drift_dev: ^2.22.1
   build_runner: ^2.4.14
+  marionette_mcp: ^0.2.4
 
 flutter:
   uses-material-design: true
