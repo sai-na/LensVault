@@ -20,6 +20,7 @@ class _ResultsScreenState extends State<ResultsScreen>
   TabController? _tabController;
   late List<TextEditingController> _textControllers;
   int _currentTab = 0;
+  bool _isSplitView = false;
 
   @override
   void initState() {
@@ -99,6 +100,12 @@ class _ResultsScreenState extends State<ResultsScreen>
         title: const Text('Scan Results'),
         actions: [
           IconButton(
+            key: const ValueKey('split_view_button'),
+            icon: Icon(_isSplitView ? Icons.view_stream : Icons.vertical_split),
+            tooltip: _isSplitView ? 'Scroll view' : 'Split view',
+            onPressed: () => setState(() => _isSplitView = !_isSplitView),
+          ),
+          IconButton(
             key: const ValueKey('copy_button'),
             icon: const Icon(Icons.copy),
             tooltip: 'Copy all text',
@@ -149,12 +156,14 @@ class _ResultsScreenState extends State<ResultsScreen>
                 (i) => _ResultPageView(
                   result: widget.results[i],
                   textController: _textControllers[i],
+                  isSplitView: _isSplitView,
                 ),
               ),
             )
           : _ResultPageView(
               result: widget.results.first,
               textController: _textControllers.first,
+              isSplitView: _isSplitView,
             ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
@@ -197,10 +206,12 @@ void _showFullScreenImage(BuildContext context, String imagePath) {
 class _ResultPageView extends StatelessWidget {
   final ScanResult result;
   final TextEditingController textController;
+  final bool isSplitView;
 
   const _ResultPageView({
     required this.result,
     required this.textController,
+    required this.isSplitView,
   });
 
   @override
@@ -234,6 +245,60 @@ class _ResultPageView extends StatelessWidget {
       );
     }
 
+    if (isSplitView) {
+      return _buildSplitView(context, theme);
+    }
+    return _buildScrollView(context, theme);
+  }
+
+  Widget _buildSplitView(BuildContext context, ThemeData theme) {
+    return Column(
+      children: [
+        // Top: Image (pinned)
+        Expanded(
+          flex: 2,
+          child: GestureDetector(
+            onTap: () => _showFullScreenImage(context, result.imagePath),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  File(result.imagePath),
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Divider(height: 1),
+        // Bottom: Editable text
+        Expanded(
+          flex: 3,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: textController,
+              maxLines: null,
+              expands: true,
+              textAlignVertical: TextAlignVertical.top,
+              style: theme.textTheme.bodyMedium,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                contentPadding: const EdgeInsets.all(16),
+                hintText: 'Edit extracted text...',
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScrollView(BuildContext context, ThemeData theme) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
