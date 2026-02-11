@@ -170,6 +170,30 @@ class _ResultsScreenState extends State<ResultsScreen>
   }
 }
 
+void _showFullScreenImage(BuildContext context, String imagePath) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: Center(
+          child: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 5.0,
+            child: Image.file(
+              File(imagePath),
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _ResultPageView extends StatelessWidget {
   final ScanResult result;
   final TextEditingController textController;
@@ -215,17 +239,27 @@ class _ResultPageView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image thumbnail
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: InteractiveViewer(
-              minScale: 0.5,
-              maxScale: 4.0,
-              child: Image.file(
-                File(result.imagePath),
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
+          // Image preview — tap to view full-screen with zoom
+          GestureDetector(
+            onTap: () => _showFullScreenImage(context, result.imagePath),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 300),
+                child: Image.file(
+                  File(result.imagePath),
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Text(
+              'Tap image to zoom',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
