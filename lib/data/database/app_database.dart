@@ -41,13 +41,16 @@ class AppDatabase extends _$AppDatabase {
       final dbFolder = await getApplicationDocumentsDirectory();
       final file = File(p.join(dbFolder.path, 'lens_vault.db'));
 
-      // Load SQLCipher native libraries
+      // Apply SQLCipher library override before opening
+      await applyWorkaroundToOpenSqlCipherOnOldAndroidVersions();
       open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
 
       return NativeDatabase.createInBackground(
         file,
+        isolateSetup: () {
+          open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
+        },
         setup: (db) {
-          // Set the encryption key using SQLCipher pragma
           db.execute("PRAGMA key = '$encryptionKey'");
         },
       );
