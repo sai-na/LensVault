@@ -1,0 +1,43 @@
+name: lens_vault
+description: "Privacy-first, fully offline document scanning and intelligence app."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.8.1
+
+  # Typography
+  google_fonts: ^6.2.1
+
+  # Database
+  drift: ^2.22.1
+  sqlcipher_flutter_libs: ^0.6.5
+
+  # Security
+  flutter_secure_storage: ^9.2.4
+
+  # Utilities
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+  # Code Generation
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.14
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,1011 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Flutter Project Setup & Clean Architecture",
+      "description": "Initialize the Flutter project for LensVault with clean architecture folder structure, state management, theming, and core dependencies.",
+      "status": "done",
+      "dependencies": [],
+      "priority": "high",
+      "details": "1. Create Flutter project: 'flutter create --org com.lensvault lensvault'\n2. Set up clean architecture folder structure:\n   - lib/presentation/ (screens, widgets, state)\n   - lib/domain/ (use cases, entities, repositories interfaces)\n   - lib/data/ (repository implementations, models, data sources)\n   - lib/services/ (ML Kit, camera, PDF, etc.)\n   - lib/core/ (constants, theme, utils, routes)\n3. Add core dependencies to pubspec.yaml:\n   - flutter_riverpod (state management)\n   - go_router (navigation)\n   - google_fonts (typography)\n   - drift + drift_dev (database)\n   - sqlcipher_flutter_libs (encrypted SQLite)\n   - flutter_secure_storage (key management)\n4. Configure Material 3 theming with dark/light mode support (system-following)\n5. Set up app entry point with ProviderScope, MaterialApp.router\n6. Configure Android minimum SDK to 21, target SDK to 34\n7. Add internet permission: false manifest declaration for privacy marketing\n\nTESTING: Run 'flutter test'. Verify project compiles and basic widget test passes.\nCOMMIT: After tests pass, git commit with message describing project setup.",
+      "testStrategy": "Run 'flutter run' on Android emulator. Verify app launches with Material 3 theme. Toggle system dark mode and confirm theme follows. Verify folder structure matches clean architecture pattern.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create Flutter project with correct package name",
+          "description": "Run flutter create with org com.lensvault, verify project compiles",
+          "status": "pending",
+          "dependencies": [],
+          "details": "flutter create --org com.lensvault --project-name lensvault ."
+        },
+        {
+          "id": 2,
+          "title": "Set up clean architecture folder structure",
+          "description": "Create presentation, domain, data, services, and core directories with placeholder files",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/presentation/screens/, lib/presentation/widgets/, lib/presentation/providers/, lib/domain/entities/, lib/domain/usecases/, lib/domain/repositories/, lib/data/repositories/, lib/data/models/, lib/data/datasources/, lib/services/, lib/core/theme/, lib/core/constants/, lib/core/routes/"
+        },
+        {
+          "id": 3,
+          "title": "Configure dependencies and Material 3 theme",
+          "description": "Add Riverpod, go_router, google_fonts, drift, sqlcipher_flutter_libs, flutter_secure_storage to pubspec.yaml. Create AppTheme class with light/dark variants using Material 3.",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Add dependencies (flutter_riverpod, go_router, google_fonts, drift, sqlcipher_flutter_libs, flutter_secure_storage). Add dev_dependencies (drift_dev, build_runner). Create lib/core/theme/app_theme.dart with colorSchemeSeed-based Material 3 theme, useMaterial3: true"
+        },
+        {
+          "id": 4,
+          "title": "Set up app entry point and routing",
+          "description": "Configure main.dart with ProviderScope, MaterialApp.router, and go_router shell",
+          "status": "pending",
+          "dependencies": [
+            2,
+            3
+          ],
+          "details": "Create lib/core/routes/app_router.dart with initial home route. Update main.dart with ProviderScope wrapper and MaterialApp.router."
+        },
+        {
+          "id": 5,
+          "title": "Configure Android manifest and SDK versions",
+          "description": "Set minSdkVersion 21, targetSdkVersion 34, add CAMERA permission, explicitly remove INTERNET if desired for privacy",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Update android/app/build.gradle with correct SDK versions. Update AndroidManifest.xml with camera permission."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Camera Capture Screen",
+      "description": "Implement full-screen camera view with document capture functionality using the camera plugin.",
+      "status": "pending",
+      "dependencies": [
+        1
+      ],
+      "priority": "high",
+      "details": "1. Add 'camera' package to dependencies\n2. Create CameraScreen in lib/presentation/screens/camera_screen.dart\n3. Initialize camera controller with highest resolution available\n4. Display full-screen camera preview\n5. Add floating shutter button at bottom center\n6. Add flash toggle button\n7. Handle camera lifecycle (dispose on pop, reinitialize on return)\n8. Capture image and save to app's temporary directory\n9. Navigate to crop/results screen with captured image path\n10. Handle permissions gracefully — show rationale dialog if denied\n\nTESTING: Write widget test for CameraScreen (mock camera controller). Verify screen renders shutter button and flash toggle. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing camera capture implementation.",
+      "testStrategy": "Run on physical Android device. Verify camera preview fills screen. Tap shutter and verify image is captured and saved. Test flash toggle. Test camera permission denial flow.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Add camera dependency and configure permissions",
+          "description": "Add camera package, configure AndroidManifest for camera permission",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add camera: ^0.10.x to pubspec.yaml. Add <uses-permission android:name=\"android.permission.CAMERA\"/> to AndroidManifest.xml"
+        },
+        {
+          "id": 2,
+          "title": "Create CameraScreen with full-screen preview",
+          "description": "Build camera screen widget with preview, shutter button, and flash toggle",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create presentation/screens/camera_screen.dart. Use CameraPreview widget for full-screen display. Add circular shutter button and flash icon toggle."
+        },
+        {
+          "id": 3,
+          "title": "Implement image capture and navigation",
+          "description": "Capture photo on shutter press, save to temp directory, navigate to results",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Use controller.takePicture(), save XFile to app temp directory, pass path to next screen via go_router."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Auto Edge Detection & Perspective Correction",
+      "description": "Detect document boundaries in camera preview and apply perspective correction to captured images.",
+      "status": "pending",
+      "dependencies": [
+        2
+      ],
+      "priority": "high",
+      "details": "1. Research Flutter packages for edge detection: edge_detection, opencv_dart, or custom implementation\n2. Add edge detection overlay on camera preview showing detected document boundaries\n3. Draw highlighted polygon overlay on detected edges in real-time (or on capture)\n4. Apply perspective transformation (four-point transform) to straighten the document\n5. If no edges detected, proceed with full image (fallback to manual crop)\n6. Consider using 'edge_detection' Flutter package or native method channel for OpenCV\n7. Output: cropped and perspective-corrected image ready for OCR\n\nTESTING: Write unit test for edge detection service with sample image coordinates. Write widget test for edge overlay painter. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing edge detection implementation.",
+      "testStrategy": "Test with various document types: white paper on dark surface, receipt, business card. Verify edge detection highlights correct boundaries. Verify perspective correction produces a rectangular output. Test fallback when no edges detected.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Integrate edge detection package",
+          "description": "Add and configure edge detection dependency (edge_detection or similar)",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Evaluate edge_detection vs opencv_dart packages. Add chosen package to pubspec.yaml and configure native dependencies."
+        },
+        {
+          "id": 2,
+          "title": "Add edge detection overlay to camera preview",
+          "description": "Display detected document boundaries as a highlighted polygon on the camera preview",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Use CustomPainter to draw polygon overlay on detected corners. Update overlay in real-time or on capture."
+        },
+        {
+          "id": 3,
+          "title": "Implement perspective correction transform",
+          "description": "Apply four-point perspective transform to straighten captured document image",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Use the detected four corners to apply perspective warp. Output a rectangular, corrected image."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Image Cropping & Rotation",
+      "description": "Provide manual crop and rotate controls for users to adjust document boundaries when auto-detection is inaccurate.",
+      "status": "pending",
+      "dependencies": [
+        2
+      ],
+      "priority": "high",
+      "details": "1. Add 'image_cropper' package to dependencies\n2. Create CropScreen that displays the captured image with draggable crop handles\n3. Allow free-form and fixed-ratio cropping\n4. Add rotate buttons (90° clockwise/counter-clockwise)\n5. Add image enhancement controls: brightness, contrast (optional for MVP)\n6. Save cropped/rotated image and pass to OCR processing\n7. Add 'Skip' option if auto-detection was accurate\n\nTESTING: Write widget test for crop screen UI (verify crop handles render, rotate button exists). Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing crop/rotate implementation.",
+      "testStrategy": "Capture a document photo. Verify crop handles are draggable and responsive. Rotate image 90° and verify orientation changes. Crop to a sub-region and verify output is correct.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Integrate image_cropper package",
+          "description": "Add image_cropper dependency and configure Android/iOS settings",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add image_cropper to pubspec.yaml. Configure UCropActivity in AndroidManifest.xml."
+        },
+        {
+          "id": 2,
+          "title": "Create crop and rotate UI flow",
+          "description": "Build screen with crop overlay, rotate buttons, and confirm/skip actions",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Launch ImageCropper with captured image. Provide rotation. On confirm, save result and navigate to OCR processing."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "ML Kit OCR Integration",
+      "description": "Integrate Google ML Kit on-device text recognition to extract text from scanned document images.",
+      "status": "pending",
+      "dependencies": [
+        1
+      ],
+      "priority": "high",
+      "details": "1. Add 'google_mlkit_text_recognition' to dependencies\n2. Create OCR service in lib/services/ocr_service.dart\n3. Accept an image file path, create InputImage from file\n4. Process with TextRecognizer to get RecognizedText\n5. Extract text blocks, lines, and elements with their bounding boxes\n6. Return structured result: full text string + list of text blocks with positions\n7. Handle multiple scripts (Latin, CJK, Devanagari, etc.) via script-specific recognizers\n8. Dispose TextRecognizer properly to prevent memory leaks\n9. Create domain entity: ScanResult with image path, extracted text, timestamp, type\n\nTESTING: Write unit test for OcrService with mocked TextRecognizer. Test ScanResult entity creation. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing OCR integration.",
+      "testStrategy": "Scan a printed document and verify extracted text matches. Test with different fonts, sizes, and languages. Test with poor lighting conditions. Verify memory is released after processing.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Add ML Kit text recognition dependency",
+          "description": "Add google_mlkit_text_recognition to pubspec.yaml",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add google_mlkit_text_recognition: ^0.11.x. Verify Android minSdk >= 21."
+        },
+        {
+          "id": 2,
+          "title": "Create OCR service class",
+          "description": "Build OcrService with processImage method returning structured text results",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/services/ocr_service.dart. Method: Future<ScanResult> processImage(String imagePath). Use InputImage.fromFilePath, TextRecognizer().processImage(). Return full text and text blocks."
+        },
+        {
+          "id": 3,
+          "title": "Create ScanResult domain entity",
+          "description": "Define ScanResult entity with image path, text, blocks, timestamp, scan type",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/domain/entities/scan_result.dart with fields: id, imagePath, extractedText, textBlocks, createdAt, scanType (document/receipt/card)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Results Screen",
+      "description": "Display scanned image alongside extracted text with copy, share, and save actions.",
+      "status": "pending",
+      "dependencies": [
+        4,
+        5
+      ],
+      "priority": "high",
+      "details": "1. Create ResultsScreen in lib/presentation/screens/results_screen.dart\n2. Top section: display the scanned/cropped image (scrollable, zoomable)\n3. Bottom section: display extracted text in a selectable text widget\n4. Action buttons:\n   - Copy to clipboard (with snackbar confirmation)\n   - Share via Android share sheet (share text or image+text)\n   - Save to scan history (navigate to history)\n   - Translate (placeholder, navigates to translate screen later)\n   - Export as PDF (placeholder for Phase 2)\n5. Show 'No text detected' message if OCR returns empty\n6. Allow text editing — user can fix OCR mistakes before saving\n\nTESTING: Write widget test for ResultsScreen (verify image display, text display, copy/share buttons render). Test clipboard copy action. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing results screen.",
+      "testStrategy": "Scan a document end-to-end: camera → crop → OCR → results. Verify image displays correctly. Verify text matches document. Test copy to clipboard. Test share intent. Test save to history.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Build results screen layout",
+          "description": "Create split-view screen with image on top and extracted text below",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Use Column with Expanded sections. Top: InteractiveViewer wrapping Image.file. Bottom: SelectableText with extracted text. Scrollable."
+        },
+        {
+          "id": 2,
+          "title": "Implement copy and share actions",
+          "description": "Add copy-to-clipboard and share via Android share sheet functionality",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Copy: Clipboard.setData(). Share: use share_plus package for Android share intent. Show SnackBar confirmations."
+        },
+        {
+          "id": 3,
+          "title": "Add save-to-history action",
+          "description": "Save scan result to local database and navigate to history",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Call repository.saveScan(scanResult). Show success snackbar. Optionally navigate to history screen."
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Local Database & Scan History",
+      "description": "Set up encrypted local database with Drift + SQLCipher for persistent scan storage and build a history screen with grid/list view.",
+      "status": "pending",
+      "dependencies": [
+        5,
+        6
+      ],
+      "priority": "high",
+      "details": "1. Configure Drift with SQLCipher encryption:\n   - Use sqlcipher_flutter_libs for encrypted SQLite\n   - Generate and store encryption key in flutter_secure_storage (Android Keystore backed)\n   - Create NativeDatabase.createInBackground() with encryption key\n2. Create Drift table classes for Scan model:\n   - id (auto-increment integer), imagePath (text), extractedText (text), scanType (text), createdAt (dateTime), folderId (nullable integer), tags (text, comma-separated)\n3. Create AppDatabase class extending GeneratedDatabase in lib/data/database/app_database.dart\n4. Set up Drift schema versioning for future migrations\n5. Create ScanRepository in lib/data/repositories/scan_repository.dart\n   - Methods: saveScan, getAllScans, getScanById, deleteScan, searchScans\n6. Create HistoryScreen in lib/presentation/screens/history_screen.dart\n7. Grid view (default) and list view toggle\n8. Each item shows thumbnail image + first line of text + date\n9. Tap to view full scan result\n10. Long press for delete with confirmation dialog\n11. FAB (Floating Action Button) to launch camera for new scan\n12. Empty state with illustration and 'Start scanning' CTA\n\nNote: Data persists across app updates automatically — SQLite DB files are preserved in app internal storage during Play Store updates. Only uninstallation deletes data.\n\nTESTING: Write unit tests for ScanRepository CRUD operations using in-memory Drift database. Write widget test for HistoryScreen (verify grid/list toggle, FAB, empty state). Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing database and history screen.",
+      "testStrategy": "Save multiple scans. Verify history screen shows all scans in correct order (newest first). Toggle grid/list view. Delete a scan and verify it's removed. Restart app and verify data persists. Verify database file is encrypted (cannot be read with standard SQLite tools without key).",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Set up Drift database with SQLCipher encryption",
+          "description": "Configure Drift with SQLCipher, generate encryption key via flutter_secure_storage, create AppDatabase class",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/data/database/app_database.dart. Define Scans table class with Drift annotations. Use NativeDatabase with sqlcipher_flutter_libs. Generate random encryption key on first launch, store in flutter_secure_storage (Android Keystore backed). Run build_runner to generate .g.dart files."
+        },
+        {
+          "id": 2,
+          "title": "Create ScanRepository with CRUD operations",
+          "description": "Implement repository pattern for scan data access",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/data/repositories/scan_repository.dart. Implement: saveScan, getAllScans (sorted by date desc), getScanById, deleteScan, searchByText."
+        },
+        {
+          "id": 3,
+          "title": "Build history screen with grid/list view",
+          "description": "Create HistoryScreen showing all past scans with view toggle and FAB",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Create presentation/screens/history_screen.dart. GridView.builder for grid mode, ListView.builder for list. AppBar with view toggle icon. FAB for new scan. Empty state widget."
+        },
+        {
+          "id": 4,
+          "title": "Implement scan deletion and detail navigation",
+          "description": "Add long-press delete with confirmation and tap-to-view navigation",
+          "status": "pending",
+          "dependencies": [
+            3
+          ],
+          "details": "Long press shows AlertDialog for delete confirmation. On confirm, delete from Drift DB and remove image file. Tap navigates to ResultsScreen with saved scan data."
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "AdMob Integration",
+      "description": "Integrate Google AdMob with banner ads on history screen and interstitial ads every 5 scans for the free tier.",
+      "status": "pending",
+      "dependencies": [
+        7
+      ],
+      "priority": "medium",
+      "details": "1. Add 'google_mobile_ads' to dependencies\n2. Register AdMob app ID in AndroidManifest.xml\n3. Create AdService in lib/services/ad_service.dart\n4. Initialize Mobile Ads SDK in main.dart\n5. Load and display banner ad at bottom of HistoryScreen\n6. Load interstitial ad and show every 5 scans (track scan count in shared preferences)\n7. Use test ad unit IDs during development\n8. Create Riverpod provider for ad state management\n9. Respect premium status — disable ads for premium users (placeholder)\n\nTESTING: Write unit test for AdService (verify scan count tracking, interstitial trigger at 5 scans). Write widget test for banner ad placement. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing AdMob integration.",
+      "testStrategy": "Verify banner ad loads on history screen (test ads). Complete 5 scans and verify interstitial appears. Verify ads use test IDs in debug mode. Verify ad does not block UI or cause jank.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Add AdMob dependency and configure app ID",
+          "description": "Add google_mobile_ads package and register AdMob app ID in manifest",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add google_mobile_ads to pubspec.yaml. Add <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-xxx\"/> to AndroidManifest."
+        },
+        {
+          "id": 2,
+          "title": "Implement banner and interstitial ad logic",
+          "description": "Create AdService, show banner on history screen, interstitial every 5 scans",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/services/ad_service.dart with loadBanner(), loadInterstitial(), showInterstitial(). Track scan count. Show banner at bottom of history screen using AdWidget."
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Receipt Scanner",
+      "description": "Parse receipt images to extract store name, line items with prices, total amount, date, and category using OCR text analysis.",
+      "status": "pending",
+      "dependencies": [
+        5,
+        7
+      ],
+      "priority": "high",
+      "details": "1. Create ReceiptParser service in lib/services/receipt_parser.dart\n2. Accept raw OCR text and parse using regex + heuristics:\n   - Store name: usually first line(s) in large text\n   - Date: regex for common date formats (MM/DD/YYYY, DD-MM-YYYY, etc.)\n   - Line items: lines with product name + price pattern (text followed by $X.XX)\n   - Total: line containing 'total', 'amount due', 'balance' + price\n   - Tax: line containing 'tax' + price\n3. Create Receipt domain entity: store, date, items[], subtotal, tax, total, category\n4. Create Drift table for receipts linked to scan ID\n5. Create ReceiptView screen showing parsed data in a clean card layout\n6. Allow manual editing of parsed fields (OCR errors)\n7. Category picker: groceries, dining, gas, medical, office, other\n8. Auto-detect scan type as 'receipt' based on text patterns (contains 'total', '$', item-price pairs)\n\nTESTING: Write unit tests for ReceiptParser with sample receipt text inputs. Test regex extraction for dates, prices, totals. Write widget test for ReceiptViewScreen. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing receipt scanner.",
+      "testStrategy": "Scan various receipt types: grocery store, restaurant, gas station. Verify store name, date, total are correctly extracted. Edit a parsed field and verify it saves. Test with receipts in poor condition.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create ReceiptParser service with regex extraction",
+          "description": "Build parser that extracts store, date, items, total from raw OCR text",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/receipt_parser.dart. Use regex patterns for dates, prices, totals. Return structured Receipt object."
+        },
+        {
+          "id": 2,
+          "title": "Create Receipt entity and Drift table",
+          "description": "Define Receipt domain model and Drift table linked to Scan",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/domain/entities/receipt.dart. Add Receipts and ReceiptItems Drift tables in app_database.dart. Fields: scanId, store, date, subtotal, tax, total, category. ReceiptItems: receiptId, name, price, quantity."
+        },
+        {
+          "id": 3,
+          "title": "Build receipt view screen with editable fields",
+          "description": "Display parsed receipt data in card layout with editable fields and category picker",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Create presentation/screens/receipt_view_screen.dart. Card layout with store name, date, items list, total. TextFormFields for editing. Category dropdown."
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Business Card Scanner",
+      "description": "Extract contact information (name, phone, email, company) from business card images and allow saving to phone contacts.",
+      "status": "pending",
+      "dependencies": [
+        5,
+        7
+      ],
+      "priority": "high",
+      "details": "1. Create BusinessCardParser in lib/services/business_card_parser.dart\n2. Parse OCR text using regex and heuristics:\n   - Name: largest text or first line (heuristic)\n   - Phone: regex for phone number patterns (with country codes)\n   - Email: regex for email pattern\n   - Company: line that isn't name/phone/email (heuristic)\n   - Job title: line near name that matches common title patterns\n   - Website: regex for URL pattern\n   - Address: multi-line text with street/city/zip patterns\n3. Create Contact domain entity\n4. Create Drift table for contacts linked to scan ID\n5. Create BusinessCardView screen with parsed fields\n6. 'Save to Contacts' button using contacts_service or similar package\n7. Allow manual editing before saving\n8. Auto-detect scan type as 'business_card' based on text patterns\n\nTESTING: Write unit tests for BusinessCardParser with sample card text. Test regex for email, phone, URL extraction. Write widget test for BusinessCardViewScreen. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing business card scanner.",
+      "testStrategy": "Scan various business cards. Verify name, phone, email are correctly extracted. Test 'Save to Contacts' and verify contact appears in phone contacts app. Test with cards in different layouts.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create BusinessCardParser with contact extraction",
+          "description": "Build parser for extracting name, phone, email, company from OCR text",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/business_card_parser.dart. Use regex for email, phone, URL. Heuristics for name and company."
+        },
+        {
+          "id": 2,
+          "title": "Create Contact entity and Drift table",
+          "description": "Define Contact model and Drift table",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/domain/entities/contact.dart. Add Contacts Drift table in app_database.dart: scanId, name, phone, email, company, jobTitle, website, address."
+        },
+        {
+          "id": 3,
+          "title": "Build business card view with save-to-contacts",
+          "description": "Display parsed contact info with edit capability and save to phone contacts",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Create BusinessCardViewScreen. Show parsed fields in editable form. Add 'Save to Contacts' button using flutter_contacts or contacts_service package."
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "QR/Barcode Scanner",
+      "description": "Implement QR code and barcode scanning using ML Kit, plus a QR code generator for creating codes offline.",
+      "status": "pending",
+      "dependencies": [
+        2
+      ],
+      "priority": "medium",
+      "details": "1. Add 'google_mlkit_barcode_scanning' to dependencies\n2. Create BarcodeService in lib/services/barcode_service.dart\n3. Support formats: QR, EAN-8, EAN-13, UPC-A, UPC-E, Code 128, Code 39, ITF, PDF417, Aztec\n4. Process camera image or gallery image for barcodes\n5. Display barcode result with type-specific actions:\n   - URL: open in browser button\n   - Phone: dial button\n   - Email: compose email button\n   - Wi-Fi: connect button (if supported)\n   - Text: copy button\n6. Add QR code generator screen:\n   - Input text/URL\n   - Generate QR code image using qr_flutter package\n   - Save generated QR as image\n   - Share generated QR\n7. Add barcode scan mode toggle to camera screen\n\nTESTING: Write unit test for BarcodeService with mocked scanner. Write widget test for BarcodeResultScreen and QrGeneratorScreen. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing QR/barcode scanner.",
+      "testStrategy": "Scan various QR codes and barcodes. Verify correct data extraction. Test URL, phone, email action buttons. Generate QR code from text and verify it scans correctly with another device.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Integrate ML Kit barcode scanning",
+          "description": "Add barcode scanning dependency and create BarcodeService",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add google_mlkit_barcode_scanning. Create lib/services/barcode_service.dart with scanImage(String path) method returning Barcode objects."
+        },
+        {
+          "id": 2,
+          "title": "Create barcode result screen with type-specific actions",
+          "description": "Display scanned barcode data with contextual action buttons",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create BarcodeResultScreen. Switch on BarcodeType to show relevant actions (open URL, dial phone, copy text, etc.)."
+        },
+        {
+          "id": 3,
+          "title": "Build QR code generator screen",
+          "description": "Create screen for generating QR codes from user text input",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add qr_flutter package. Create QrGeneratorScreen with text input and QrImageView. Add save-as-image and share functionality."
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "PDF Export",
+      "description": "Export scanned documents as searchable PDFs with embedded OCR text layer.",
+      "status": "pending",
+      "dependencies": [
+        5,
+        7
+      ],
+      "priority": "high",
+      "details": "1. Add 'pdf' (dart package) to dependencies\n2. Create PdfService in lib/services/pdf_service.dart\n3. Generate PDF from scan:\n   - Embed the scanned image as the visual layer\n   - Add invisible text layer with OCR-extracted text (searchable PDF)\n   - Include metadata: scan date, app name\n4. Save PDF to app documents directory\n5. Share PDF via Android share sheet\n6. Option to export multiple scans as multi-page PDF\n7. Add 'Export as PDF' button to ResultsScreen\n8. Use path_provider for file storage locations\n9. Add open_file or similar for previewing generated PDF\n\nTESTING: Write unit test for PdfService — generate PDF from test image+text, verify file is created and non-empty. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing PDF export.",
+      "testStrategy": "Export a scan as PDF. Open the PDF in a reader app and verify image displays. Search for text in the PDF and verify it's found (searchable). Export multi-page PDF and verify all pages present.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create PdfService for searchable PDF generation",
+          "description": "Build service that creates PDFs with image and invisible text layer",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/pdf_service.dart. Use pdf package to create document with image layer and overlaid transparent text for searchability."
+        },
+        {
+          "id": 2,
+          "title": "Add PDF export action to results screen",
+          "description": "Add export button and share/save functionality for generated PDFs",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Add 'Export PDF' button to ResultsScreen. Generate PDF, save to documents directory, offer share via share_plus."
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Folders & Tags System",
+      "description": "Implement folder management and custom tagging system for organizing scans.",
+      "status": "pending",
+      "dependencies": [
+        7
+      ],
+      "priority": "medium",
+      "details": "1. Create Folder Drift table: id, name, icon, color, isVault, createdAt\n2. Create FolderRepository with CRUD operations\n3. Update Scan model with folderId and tags fields\n4. Create FoldersScreen showing all folders with scan count\n5. Create/edit/delete folders with name, icon picker, color picker\n6. Move scans between folders (single and batch)\n7. Add tag chips to scan items — tap to add/remove tags\n8. Filter scans by folder or tag on history screen\n9. Default folders: All Scans, Documents, Receipts, Cards\n10. Vault folder placeholder (locked icon, actual lock in Task 19)\n\nTESTING: Write unit tests for FolderRepository CRUD using in-memory Drift DB. Test moveToFolder, addTag, removeTag. Write widget test for FoldersScreen. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing folders and tags system.",
+      "testStrategy": "Create multiple folders. Move scans between folders. Add tags to scans. Filter by folder and by tag. Delete a folder and verify scans move to 'All Scans'. Verify folder scan count is accurate.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create Folder model and repository",
+          "description": "Define Folder Drift table and CRUD repository",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add Folders Drift table in app_database.dart: id, name, icon, color, isVault, createdAt. Create lib/data/repositories/folder_repository.dart with create, read, update, delete, getAll methods."
+        },
+        {
+          "id": 2,
+          "title": "Update Scan model with folder and tags support",
+          "description": "Add folderId and tags fields to Scan collection, update repository",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Add nullable folderId (foreign key to Folders) and tags (text, comma-separated) to Scans Drift table. Create ScanTags junction table if needed. Update ScanRepository with moveToFolder, addTag, removeTag methods."
+        },
+        {
+          "id": 3,
+          "title": "Build folders screen and folder management UI",
+          "description": "Create screen showing folders with counts, create/edit/delete dialogs",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Create FoldersScreen with GridView of folder cards. Each shows icon, name, scan count. Add FAB for new folder. Dialog for create/edit with name, icon picker, color picker."
+        },
+        {
+          "id": 4,
+          "title": "Add folder filter and tag chips to history screen",
+          "description": "Enable filtering scans by folder and tags on the history screen",
+          "status": "pending",
+          "dependencies": [
+            3
+          ],
+          "details": "Add folder dropdown/chip filter to HistoryScreen AppBar. Add tag filter chips. Update scan query to filter by selected folder/tags."
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Full-Text Search",
+      "description": "Implement search across all scanned text in history using Drift with SQLite FTS5 full-text search.",
+      "status": "pending",
+      "dependencies": [
+        7
+      ],
+      "priority": "medium",
+      "details": "1. Create FTS5 virtual table in Drift for full-text search on extractedText\n   - Use 'CREATE VIRTUAL TABLE scans_fts USING fts5(extractedText, content=scans, content_rowid=id)'\n   - Set up triggers to keep FTS index in sync with scans table\n2. Create search UI: search bar in HistoryScreen AppBar\n3. Real-time search as user types (debounced, 300ms)\n4. Use FTS5 MATCH queries for fast O(log n) searching\n5. Display matching scans with highlighted search terms using FTS5 snippet() function\n6. Show snippet of matching text with context around the match\n7. Search across all fields: extracted text, folder name, tags\n8. Empty search state: show recent searches or suggestions\n9. Create SearchProvider with Riverpod for search state management\n\nTESTING: Write unit test for FTS5 search — insert test scans, search by keyword, verify correct results returned. Write widget test for search UI. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing full-text search.",
+      "testStrategy": "Create multiple scans with known text. Search for specific words and verify correct scans appear. Test partial word matching. Test search with no results. Test search performance with 100+ scans.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create FTS5 virtual table for full-text search",
+          "description": "Set up SQLite FTS5 virtual table synced with scans table for fast text searching",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add FTS5 virtual table definition in Drift migration. Create triggers for INSERT, UPDATE, DELETE to keep FTS in sync. Add search method using MATCH and snippet() to ScanRepository."
+        },
+        {
+          "id": 2,
+          "title": "Build search UI with real-time results",
+          "description": "Add search bar to history screen with debounced live search and highlighted results",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Add SearchDelegate or search bar widget to HistoryScreen. Debounce input 300ms. Query FTS5 table with MATCH operator. Use snippet() for highlighted excerpts. Show results with highlighted matching text."
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Offline Translation",
+      "description": "Implement on-device translation using ML Kit with downloadable language packs for 50+ language pairs.",
+      "status": "pending",
+      "dependencies": [
+        5
+      ],
+      "priority": "high",
+      "details": "1. Add 'google_mlkit_translation' to dependencies\n2. Create TranslationService in lib/services/translation_service.dart\n3. Implement language pack management:\n   - List available languages\n   - Download language model on first use\n   - Show download progress\n   - Delete downloaded models to free space\n4. Create TranslateScreen:\n   - Source text area (pre-filled from scan or manual input)\n   - Source language selector (auto-detect + manual)\n   - Target language selector\n   - Translated text area\n   - Copy translated text button\n   - Swap languages button\n5. Add 'Translate' action to ResultsScreen\n6. Handle translation errors gracefully (model not downloaded, unsupported pair)\n7. Cache recent translations locally\n\nTESTING: Write unit test for TranslationService with mocked translator. Write widget test for TranslateScreen (verify language selectors, swap button, text areas). Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing offline translation.",
+      "testStrategy": "Download English-Spanish language pack. Translate known English text and verify Spanish output is reasonable. Test auto-detect language. Test offline (airplane mode) translation after download. Test swap languages.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Integrate ML Kit translation and language pack management",
+          "description": "Add translation dependency, create service with download/translate/delete capabilities",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add google_mlkit_translation. Create TranslationService with: getAvailableLanguages, downloadModel, deleteModel, translate(text, source, target) methods."
+        },
+        {
+          "id": 2,
+          "title": "Build translation screen UI",
+          "description": "Create translate screen with source/target text areas, language selectors, and actions",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create TranslateScreen with two text areas, language dropdowns, swap button, copy button. Show download dialog when model not available. Pre-fill source from scan text."
+        },
+        {
+          "id": 3,
+          "title": "Add language pack download management UI",
+          "description": "Show downloaded languages, download progress, and delete option in settings",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create LanguagePacksScreen showing all languages with download status. Download button with progress indicator. Delete button to free storage."
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Handwriting Recognition",
+      "description": "Integrate ML Kit digital ink recognition for converting handwritten notes to digital text.",
+      "status": "pending",
+      "dependencies": [
+        5
+      ],
+      "priority": "medium",
+      "details": "1. Add 'google_mlkit_digital_ink_recognition' to dependencies\n2. Create HandwritingService in lib/services/handwriting_service.dart\n3. Two modes:\n   a. Live drawing: canvas where user writes with finger/stylus → real-time recognition\n   b. Image-based: process handwritten text from captured photo (via OCR with handwriting model)\n4. Download handwriting models per language\n5. Create HandwritingScreen with drawing canvas\n6. Display recognized text below canvas\n7. Option to add recognized text to a scan or save separately\n8. Handle multiple languages for handwriting recognition\n\nTESTING: Write unit test for HandwritingService with mocked ink recognizer. Write widget test for HandwritingScreen canvas. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing handwriting recognition.",
+      "testStrategy": "Draw text on canvas and verify recognition output. Test with different handwriting styles. Test model download for non-English languages. Test image-based handwriting recognition.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Integrate ML Kit digital ink recognition",
+          "description": "Add dependency and create HandwritingService",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add google_mlkit_digital_ink_recognition. Create service with model management and recognize(Ink ink) method."
+        },
+        {
+          "id": 2,
+          "title": "Build handwriting canvas and recognition screen",
+          "description": "Create drawing canvas with real-time handwriting recognition",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create HandwritingScreen with CustomPainter drawing canvas. Capture strokes as Ink object. Recognize and display text. Add clear, undo, save actions."
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Batch Scanning",
+      "description": "Enable scanning multiple pages into a single multi-page document.",
+      "status": "pending",
+      "dependencies": [
+        2,
+        7
+      ],
+      "priority": "medium",
+      "details": "1. Add 'batch scan' mode to camera screen\n2. After capturing a page, show 'Add another page' and 'Done' buttons\n3. Display page count indicator (e.g., 'Page 3 of batch')\n4. Show thumbnail strip of captured pages at bottom\n5. Allow reordering pages (drag to rearrange)\n6. Allow deleting individual pages from batch\n7. Process OCR for each page\n8. Save as single scan with multiple images and combined text\n9. Update Scan model to support multiple image paths\n10. Export batch as multi-page PDF\n\nTESTING: Write widget test for batch mode (verify page counter, add/done buttons, thumbnail strip). Test multi-page Scan model. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing batch scanning.",
+      "testStrategy": "Scan 3 pages in batch mode. Verify all pages appear in thumbnail strip. Reorder pages and verify new order. Delete a page and verify removal. Export as PDF and verify all pages present.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Add batch mode to camera screen",
+          "description": "Implement multi-capture flow with page counter and continue/done buttons",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add batch mode toggle to CameraScreen. After capture, show 'Add Page' and 'Done' buttons. Track list of captured image paths. Show page count."
+        },
+        {
+          "id": 2,
+          "title": "Build batch review screen with reorder and delete",
+          "description": "Create page review screen with thumbnails, drag-to-reorder, and delete",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create BatchReviewScreen with ReorderableListView of page thumbnails. Swipe-to-delete or delete button per page. 'Process All' button to run OCR on each page."
+        },
+        {
+          "id": 3,
+          "title": "Update Scan model for multi-page support",
+          "description": "Extend Scan to support multiple images and combined text",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Update Scan model: change imagePath to List<String> imagePaths. Combine OCR text from all pages. Update all screens that reference imagePath."
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Table Extractor",
+      "description": "Detect tables in scanned documents and export structured data as CSV or XLSX.",
+      "status": "pending",
+      "dependencies": [
+        5
+      ],
+      "priority": "low",
+      "details": "1. Create TableDetector service in lib/services/table_detector.dart\n2. Analyze OCR text blocks and their bounding box positions to detect table structure\n3. Group text blocks by row (similar Y coordinates) and column (similar X coordinates)\n4. Build 2D table grid from detected cells\n5. Create TableView screen showing detected table with grid lines\n6. Allow editing cell values\n7. Export as CSV file\n8. Export as XLSX using a Dart spreadsheet package (optional)\n9. Share exported file via share sheet\n10. Handle merged cells and irregular tables gracefully (best effort)\n\nTESTING: Write unit test for TableDetector with sample text block coordinates. Verify row/column clustering. Test CSV export output format. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing table extractor.",
+      "testStrategy": "Scan a printed table (e.g., spreadsheet printout). Verify rows and columns are correctly detected. Edit a cell value. Export as CSV and open in spreadsheet app. Test with various table formats.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create table detection algorithm from OCR text blocks",
+          "description": "Analyze text block positions to identify table structure (rows and columns)",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/table_detector.dart. Use text block bounding boxes to cluster by Y (rows) and X (columns). Build 2D List<List<String>> grid."
+        },
+        {
+          "id": 2,
+          "title": "Build table view and CSV export",
+          "description": "Display detected table in grid layout with edit and export capabilities",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create TableViewScreen with DataTable or Table widget. Editable cells. Export button generating CSV string. Save and share CSV file."
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Vault Mode",
+      "description": "Implement PIN and biometric-locked folder for sensitive documents using flutter_secure_storage.",
+      "status": "pending",
+      "dependencies": [
+        13
+      ],
+      "priority": "high",
+      "details": "1. Add 'flutter_secure_storage' and 'local_auth' to dependencies\n2. Create VaultService in lib/services/vault_service.dart\n3. PIN setup flow:\n   - First time: set 4-6 digit PIN\n   - Store PIN hash in flutter_secure_storage\n   - Confirm PIN on re-entry\n4. Biometric authentication:\n   - Use local_auth for fingerprint/face unlock\n   - Option to enable/disable biometric in settings\n   - Fallback to PIN if biometric fails\n5. Vault folder behavior:\n   - Tap vault folder → authentication required\n   - Scans in vault are excluded from main history/search\n   - Move to/from vault with authentication\n6. Auto-lock vault on app background (after 30 seconds)\n7. Wrong PIN lockout: 5 attempts, then 30-second cooldown\n8. Show vault folder with lock icon in folders list\n9. Screen capture prevention: set FLAG_SECURE on vault screens only (prevents screenshots and screen recording while viewing vault content)\n\nTESTING: Write unit tests for VaultService (PIN hash/verify, lockout logic). Write widget test for PIN entry screen. Test vault scan filtering from main history. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing vault mode.",
+      "testStrategy": "Set up PIN. Lock vault. Exit and re-enter vault verifying PIN is required. Enable biometric and verify fingerprint unlocks vault. Move scan to vault and verify it's hidden from main history. Test wrong PIN lockout.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Set up vault PIN creation and verification",
+          "description": "Implement PIN setup, storage (hashed), and verification flow",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add flutter_secure_storage. Create VaultService with setPin, verifyPin, hasPin methods. Hash PIN before storing. Create PIN entry screen with numpad."
+        },
+        {
+          "id": 2,
+          "title": "Add biometric authentication",
+          "description": "Integrate local_auth for fingerprint/face unlock as vault alternative",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Add local_auth. Check biometric availability. Add toggle in settings. Use as primary auth with PIN fallback."
+        },
+        {
+          "id": 3,
+          "title": "Implement vault folder behavior and auto-lock",
+          "description": "Gate vault folder access, hide vault scans from main views, auto-lock on background",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Filter vault scans from main history and search queries. Require auth to view vault folder. Auto-lock when app goes to background (AppLifecycleState). Wrong PIN lockout logic. Set FLAG_SECURE on vault screens using MethodChannel to call window.setFlags(WindowManager.LayoutParams.FLAG_SECURE) when entering vault, clear when leaving."
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Premium Subscription & In-App Purchase",
+      "description": "Integrate Google Play Billing for subscription plans (Premium/Pro) and lifetime purchase option.",
+      "status": "pending",
+      "dependencies": [
+        8
+      ],
+      "priority": "high",
+      "details": "1. Add 'in_app_purchase' to dependencies\n2. Create PurchaseService in lib/services/purchase_service.dart\n3. Define product IDs:\n   - premium_monthly ($4.99/mo)\n   - premium_yearly ($39.99/yr)\n   - pro_monthly ($9.99/mo)\n   - lifetime ($49.99 one-time)\n4. Implement purchase flow:\n   - Query available products from Play Store\n   - Initiate purchase\n   - Verify purchase (local verification for offline-first)\n   - Persist entitlement status in flutter_secure_storage\n5. Restore purchases functionality\n6. Create PremiumProvider (Riverpod) to check premium status app-wide\n7. Create PremiumUpgradeScreen:\n   - Feature comparison table (Free vs Premium vs Pro)\n   - Plan selection with pricing\n   - Purchase button\n   - Restore purchases link\n8. Handle edge cases: pending purchases, canceled subscriptions, refunds\n\nTESTING: Write unit test for PurchaseService with mocked IAP connection. Test entitlement persistence. Write widget test for PremiumUpgradeScreen. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing premium subscription.",
+      "testStrategy": "Use Google Play test tracks for testing purchases. Verify purchase flow completes. Verify premium features unlock after purchase. Test restore purchases on fresh install. Test subscription expiry.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Set up in_app_purchase and define products",
+          "description": "Add IAP dependency, configure Play Console products, create PurchaseService",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Add in_app_purchase. Create lib/services/purchase_service.dart. Define product IDs. Implement queryProducts, buyProduct, restorePurchases methods."
+        },
+        {
+          "id": 2,
+          "title": "Implement purchase verification and entitlement persistence",
+          "description": "Verify purchases locally and persist premium status",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "On purchase complete, verify receipt locally. Store entitlement in flutter_secure_storage. Create PremiumProvider to check status throughout app."
+        },
+        {
+          "id": 3,
+          "title": "Build premium upgrade screen",
+          "description": "Create upgrade screen with feature comparison, pricing, and purchase CTAs",
+          "status": "pending",
+          "dependencies": [
+            2
+          ],
+          "details": "Create PremiumUpgradeScreen with tier comparison table, plan cards with pricing, purchase buttons, restore link. No dark patterns."
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Free Tier Limits",
+      "description": "Implement usage limits for free tier: 10 scans per day, 30-day history retention, and feature gating for premium features.",
+      "status": "pending",
+      "dependencies": [
+        20
+      ],
+      "priority": "high",
+      "details": "1. Create UsageLimiter service in lib/services/usage_limiter.dart\n2. Track daily scan count in shared_preferences (reset daily)\n3. Free tier limits:\n   - 10 scans per day (show remaining count)\n   - 30-day scan history (auto-delete older scans or hide them)\n   - No offline translation\n   - No receipt intelligence\n   - No PDF export\n   - No vault mode\n   - No full-text search\n   - Ads enabled\n4. Show upgrade prompt when limit reached (not blocking, dismissable)\n5. Gate premium features: check PremiumProvider before allowing access\n6. Show lock icon on premium features for free users\n7. Create reusable PremiumGate widget that shows upgrade prompt for free users\n\nTESTING: Write unit test for UsageLimiter (daily count, reset logic, limit enforcement). Write widget test for PremiumGate widget. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing free tier limits.",
+      "testStrategy": "As free user, scan 10 times and verify limit prompt appears on 11th. Verify premium features show lock icon. Upgrade to premium and verify limits are removed. Verify 30-day history cleanup.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create UsageLimiter service with daily scan tracking",
+          "description": "Track and enforce daily scan limits for free tier",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/usage_limiter.dart. Store scan count + date in shared_preferences. Reset when date changes. Expose canScan, remainingScans, incrementScan methods."
+        },
+        {
+          "id": 2,
+          "title": "Implement feature gating with PremiumGate widget",
+          "description": "Create reusable widget that gates premium features and shows upgrade prompt",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create PremiumGate widget. If premium: show child. If free: show lock overlay with 'Upgrade' button. Use throughout app for gated features."
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Receipt Spending Dashboard",
+      "description": "Build a spending analytics dashboard from scanned receipt data with monthly/yearly charts and category breakdowns.",
+      "status": "pending",
+      "dependencies": [
+        9,
+        20
+      ],
+      "priority": "medium",
+      "details": "1. Add 'fl_chart' to dependencies for charts\n2. Create SpendingDashboard screen in lib/presentation/screens/spending_dashboard.dart\n3. Dashboard components:\n   - Monthly spending bar chart (last 12 months)\n   - Category pie chart (groceries, dining, gas, etc.)\n   - Top stores list (by total spend)\n   - Monthly trend line (spending over time)\n   - Current month summary card (total, avg per receipt, receipt count)\n4. Date range filter: this month, last 3 months, last 6 months, this year, all time\n5. Tap on chart segment to see individual receipts in that category/period\n6. Export spending report as CSV\n7. All data computed from local receipt database — no server needed\n8. Only show dashboard if user has scanned receipts (otherwise show empty state with CTA)\n\nTESTING: Write unit test for SpendingAnalytics queries (monthly totals, category breakdown) using in-memory Drift DB with test receipt data. Write widget test for dashboard. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing spending dashboard.",
+      "testStrategy": "Scan 5+ receipts with different stores and categories. Verify charts display correct data. Change date range and verify charts update. Tap pie chart segment and verify receipt list filters correctly. Export CSV.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create spending data aggregation logic",
+          "description": "Build queries to aggregate receipt data by month, category, and store",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create SpendingAnalytics class. Methods: getMonthlyTotals, getCategoryBreakdown, getTopStores, getMonthlyTrend. Use Drift SQL queries with GROUP BY and aggregate functions on Receipts table."
+        },
+        {
+          "id": 2,
+          "title": "Build spending dashboard screen with charts",
+          "description": "Create dashboard with bar chart, pie chart, trend line, and summary cards",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create SpendingDashboardScreen. Use fl_chart for BarChart (monthly), PieChart (categories), LineChart (trend). Summary card at top. Date range picker."
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Onboarding Screens",
+      "description": "Create a 3-slide onboarding experience for first-time users highlighting scan, organize, and privacy features.",
+      "status": "pending",
+      "dependencies": [
+        1
+      ],
+      "priority": "medium",
+      "details": "1. Add 'introduction_screen' or build custom PageView onboarding\n2. Create OnboardingScreen with 3 slides:\n   - Slide 1: 'Scan Anything' — camera icon, describe scan capabilities\n   - Slide 2: 'Stay Organized' — folder icon, describe folders, tags, search\n   - Slide 3: 'Your Privacy, Guaranteed' — shield icon, emphasize 100% offline, zero data collection\n3. Each slide: illustration/icon + title + description\n4. Skip button, dot indicators, Next/Get Started button\n5. Show only on first launch (check shared_preferences flag)\n6. After onboarding, navigate to home/history screen\n7. Option to replay onboarding from settings\n8. Use app's color scheme and Material 3 styling\n\nTESTING: Write widget test for OnboardingScreen (verify 3 slides, skip button, done navigation, shared_preferences flag). Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing onboarding screens.",
+      "testStrategy": "Fresh install: verify onboarding appears. Swipe through all 3 slides. Tap 'Get Started' and verify navigation to home. Re-launch app and verify onboarding does NOT appear again. Check 'Replay Onboarding' in settings.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Build 3-slide onboarding with PageView",
+          "description": "Create onboarding screen with scan, organize, and privacy slides",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create OnboardingScreen with PageView. 3 pages with icon, title, description. Dot indicator, skip button, next/done button. Set shared_preferences flag on completion."
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Play Store Launch Preparation",
+      "description": "Prepare all Play Store listing assets, privacy policy, app signing, and ASO optimization for launch.",
+      "status": "pending",
+      "dependencies": [
+        1,
+        7,
+        8,
+        20,
+        23
+      ],
+      "priority": "high",
+      "details": "1. Play Store listing:\n   - App title: 'LensVault — Offline Scanner & OCR'\n   - Short description: 'Private document scanner. 100% offline. No cloud. No tracking.'\n   - Full description with feature list, privacy emphasis, keyword-rich\n   - Feature graphic (1024x500)\n   - App icon (512x512)\n   - Screenshots: at least 4 phone screenshots showing key features\n   - Optional: promo video (30 seconds)\n2. Privacy policy:\n   - Create privacy policy page (GitHub Pages or similar free host)\n   - State: no data collection, no analytics, no third-party sharing\n   - Only exception: AdMob in free tier (disclose)\n3. App signing:\n   - Generate upload key for Play App Signing\n   - Configure build.gradle for release build\n4. ASO keywords: scanner, OCR, offline, private, document, receipt, translate, PDF\n5. Content rating questionnaire\n6. Set up Google Play Console: pricing, countries, release track\n7. Build release APK/AAB: flutter build appbundle --release\n\nTESTING: Build release AAB with 'flutter build appbundle --release'. Verify build succeeds. Run full test suite 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing launch preparation.",
+      "testStrategy": "Build release AAB and verify it installs correctly. Review all listing text for typos. Verify privacy policy URL is accessible. Verify screenshots are correct resolution. Submit to internal testing track first.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create Play Store listing text and metadata",
+          "description": "Write app title, short/full description, and keywords for ASO",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Write title (under 30 chars), short description (under 80 chars), full description (keyword-rich, feature-focused, privacy-emphasized). Define category and tags."
+        },
+        {
+          "id": 2,
+          "title": "Create privacy policy",
+          "description": "Write and host privacy policy stating zero data collection (except AdMob)",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create privacy policy document. Host on GitHub Pages or similar. Disclose: no data leaves device, no analytics, AdMob in free tier shows ads (Google's privacy policy applies for ads)."
+        },
+        {
+          "id": 3,
+          "title": "Configure release build and app signing",
+          "description": "Set up app signing key, configure release build in build.gradle",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Generate upload keystore. Configure android/app/build.gradle with signingConfigs. Enable R8/ProGuard. Build with: flutter build appbundle --release."
+        },
+        {
+          "id": 4,
+          "title": "Prepare screenshots and visual assets",
+          "description": "Capture app screenshots and create feature graphic for Play Store listing",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Capture 4-8 phone screenshots of key features (scan, results, history, translate, vault). Create 1024x500 feature graphic. Ensure app icon is 512x512."
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "Security Hardening",
+      "description": "Implement comprehensive security features: encrypted image storage, Android Keystore key management, cloud backup configuration, and auto-clear clipboard for the privacy-first app.",
+      "status": "pending",
+      "dependencies": [
+        7,
+        19
+      ],
+      "priority": "high",
+      "details": "1. Encryption key management:\n   - Generate a 256-bit random encryption key on first app launch\n   - Store key in flutter_secure_storage (backed by Android Keystore)\n   - Use this key for both SQLCipher DB encryption (already in Task 7) and image encryption\n   - Never expose key in logs or debug output\n2. Encrypted image storage:\n   - Create ImageEncryptionService in lib/services/image_encryption_service.dart\n   - Encrypt scanned images before saving to disk using AES-256\n   - Decrypt on-the-fly when displaying images\n   - Use the same key from flutter_secure_storage\n   - Store encrypted images with .enc extension in app's private directory\n3. Cloud backup configuration:\n   - Enable Android Auto Backup in AndroidManifest.xml\n   - Create backup_rules.xml to include database and encrypted images\n   - Exclude encryption keys and sensitive temp files from backup\n   - Ensure backed-up data is still encrypted at rest\n4. Auto-clear clipboard:\n   - After copying scanned text, start a 30-second timer\n   - Clear clipboard using Clipboard.setData(ClipboardData(text: '')) after timer\n   - Show subtle toast: 'Clipboard will be cleared in 30s'\n   - Cancel timer if user copies something else\n   - Create ClipboardService in lib/services/clipboard_service.dart\n5. Additional security measures:\n   - Disable text selection from WebView (if any)\n   - Clear image cache on app close\n   - Use secure random for all key generation (dart:math Random.secure())\n\nTESTING: Write unit tests for KeyManagementService (key generation, storage/retrieval). Write unit tests for ImageEncryptionService (encrypt/decrypt roundtrip). Test ClipboardService auto-clear timer. Run 'flutter test'.\nCOMMIT: After tests pass, git commit with message describing security hardening.",
+      "testStrategy": "1. Verify images are encrypted on disk (try opening .enc files — should be unreadable). 2. Verify images display correctly in app (decrypted on-the-fly). 3. Copy text and wait 30s — verify clipboard is cleared. 4. Verify backup_rules.xml includes correct files. 5. Verify encryption key is in flutter_secure_storage. 6. Uninstall and reinstall — verify data is gone (key lost). 7. Check Android Backup — verify backed up data is encrypted.",
+      "subtasks": [
+        {
+          "id": 1,
+          "title": "Create encryption key management service",
+          "description": "Generate and securely store encryption key using flutter_secure_storage backed by Android Keystore",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/key_management_service.dart. Generate 256-bit random key on first launch using Random.secure(). Store in flutter_secure_storage with AndroidOptions(encryptedSharedPreferences: true). Provide getKey() method for DB and image encryption."
+        },
+        {
+          "id": 2,
+          "title": "Implement encrypted image storage",
+          "description": "Encrypt scanned images before saving and decrypt on display",
+          "status": "pending",
+          "dependencies": [
+            1
+          ],
+          "details": "Create lib/services/image_encryption_service.dart. Methods: encryptAndSave(Uint8List imageBytes, String path) and decryptImage(String encPath). Use AES-256-GCM via pointycastle or encrypt package. Save with .enc extension. Create decrypted image provider for UI display."
+        },
+        {
+          "id": 3,
+          "title": "Configure Android cloud backup rules",
+          "description": "Set up backup_rules.xml to include encrypted data and exclude keys",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create res/xml/backup_rules.xml. Include: databases/, files/scans/. Exclude: shared_prefs/FlutterSecureStorage*, files/temp/. Add android:fullBackupContent='@xml/backup_rules' to AndroidManifest <application>."
+        },
+        {
+          "id": 4,
+          "title": "Implement auto-clear clipboard service",
+          "description": "Auto-clear clipboard 30 seconds after copying sensitive text",
+          "status": "pending",
+          "dependencies": [],
+          "details": "Create lib/services/clipboard_service.dart. Method: copyWithAutoClear(String text, {Duration delay = 30s}). Start timer, clear clipboard after delay. Show snackbar notification. Cancel previous timer on new copy. Use this service in ResultsScreen and anywhere text is copied."
+        }
+      ]
+    }
+  ]
+}
