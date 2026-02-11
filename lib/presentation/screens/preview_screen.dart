@@ -1,31 +1,47 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 
-class PreviewScreen extends StatefulWidget {
+class PreviewScreen extends ConsumerStatefulWidget {
   final List<String> imagePaths;
 
   const PreviewScreen({super.key, required this.imagePaths});
 
   @override
-  State<PreviewScreen> createState() => _PreviewScreenState();
+  ConsumerState<PreviewScreen> createState() => _PreviewScreenState();
 }
 
-class _PreviewScreenState extends State<PreviewScreen> {
+class _PreviewScreenState extends ConsumerState<PreviewScreen> {
   late final PageController _pageController;
+  late List<String> _imagePaths;
   int _currentPage = 0;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+    _imagePaths = List.from(widget.imagePaths);
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _cropCurrentImage() async {
+    final editService = ref.read(imageEditServiceProvider);
+    final currentPath = _imagePaths[_currentPage];
+    final croppedPath = await editService.cropAndRotate(currentPath);
+
+    if (croppedPath != null && mounted) {
+      setState(() {
+        _imagePaths[_currentPage] = croppedPath;
+      });
+    }
   }
 
   @override
@@ -39,11 +55,17 @@ class _PreviewScreenState extends State<PreviewScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          widget.imagePaths.length == 1
+          _imagePaths.length == 1
               ? 'Scanned Document'
-              : 'Page ${_currentPage + 1} of ${widget.imagePaths.length}',
+              : 'Page ${_currentPage + 1} of ${_imagePaths.length}',
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('crop_button'),
+            icon: const Icon(Icons.crop_rotate),
+            tooltip: 'Crop & Rotate',
+            onPressed: _cropCurrentImage,
+          ),
           FilledButton.icon(
             onPressed: () {
               // TODO: Save/process scanned documents
@@ -61,7 +83,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
           Expanded(
             child: PageView.builder(
               controller: _pageController,
-              itemCount: widget.imagePaths.length,
+              itemCount: _imagePaths.length,
               onPageChanged: (index) {
                 setState(() => _currentPage = index);
               },
@@ -72,7 +94,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Image.file(
-                      File(widget.imagePaths[index]),
+                      File(_imagePaths[index]),
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -82,13 +104,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
           ),
 
           // Page indicators for multi-page scans
-          if (widget.imagePaths.length > 1)
+          if (_imagePaths.length > 1)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
-                  widget.imagePaths.length,
+                  _imagePaths.length,
                   (index) => Container(
                     width: 8,
                     height: 8,
@@ -105,13 +127,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
             ),
 
           // Thumbnail strip for multi-page
-          if (widget.imagePaths.length > 1)
+          if (_imagePaths.length > 1)
             SizedBox(
               height: 80,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: widget.imagePaths.length,
+                itemCount: _imagePaths.length,
                 itemBuilder: (context, index) {
                   return GestureDetector(
                     onTap: () {
@@ -136,7 +158,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(7),
                         child: Image.file(
-                          File(widget.imagePaths[index]),
+                          File(_imagePaths[index]),
                           fit: BoxFit.cover,
                         ),
                       ),

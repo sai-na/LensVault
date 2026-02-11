@@ -149,7 +149,7 @@
       "id": 4,
       "title": "Image Cropping & Rotation",
       "description": "Provide manual crop and rotate controls for users to adjust document boundaries when auto-detection is inaccurate.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         2
       ],
