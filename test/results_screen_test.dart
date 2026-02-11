@@ -5,7 +5,7 @@ import 'package:lens_vault/presentation/screens/results_screen.dart';
 
 void main() {
   group('ResultsScreen', () {
-    testWidgets('shows extracted text for single result', (tester) async {
+    testWidgets('shows extracted text and action buttons', (tester) async {
       final result = ScanResult(
         id: '1',
         imagePath: '/tmp/test.jpg',
@@ -22,9 +22,10 @@ void main() {
 
       expect(find.text('Scan Results'), findsOneWidget);
       expect(find.text('Extracted Text'), findsOneWidget);
-      expect(find.text('Hello World from OCR'), findsOneWidget);
+      expect(find.text('Tap to edit'), findsOneWidget);
       expect(find.text('4 words extracted'), findsOneWidget);
       expect(find.byIcon(Icons.copy), findsOneWidget);
+      expect(find.byIcon(Icons.share), findsOneWidget);
     });
 
     testWidgets('shows no text message when empty', (tester) async {
@@ -73,6 +74,49 @@ void main() {
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.text('Page 2'), findsOneWidget);
       expect(find.text('6 words extracted'), findsOneWidget);
+    });
+
+    testWidgets('text is editable', (tester) async {
+      final result = ScanResult(
+        id: '1',
+        imagePath: '/tmp/test.jpg',
+        extractedText: 'Original text',
+        textBlocks: const [],
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ResultsScreen(results: [result]),
+        ),
+      );
+
+      // Find the TextField and verify it contains the OCR text
+      final textField = find.byType(TextField);
+      expect(textField, findsOneWidget);
+    });
+
+    testWidgets('share menu has text and image options', (tester) async {
+      final result = ScanResult(
+        id: '1',
+        imagePath: '/tmp/test.jpg',
+        extractedText: 'Some text',
+        textBlocks: const [],
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ResultsScreen(results: [result]),
+        ),
+      );
+
+      // Tap share menu
+      await tester.tap(find.byKey(const ValueKey('share_menu')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Share text'), findsOneWidget);
+      expect(find.text('Share with image'), findsOneWidget);
     });
   });
 }

@@ -6,7 +6,7 @@ class DocumentScannerService {
   /// perspective correction. Returns a list of scanned image paths,
   /// or an empty list if the user cancels.
   Future<List<String>> scanDocument({
-    int maxPages = 1,
+    int maxPages = 100,
   }) async {
     try {
       final images = await CunningDocumentScanner.getPictures(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ResultsScreen extends StatefulWidget {
   final List<ScanResult> results;
@@ -16,28 +17,45 @@ class ResultsScreen extends StatefulWidget {
 
 class _ResultsScreenState extends State<ResultsScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+  TabController? _tabController;
+  late List<TextEditingController> _textControllers;
+  int _currentTab = 0;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: widget.results.length,
-      vsync: this,
-    );
+    if (widget.results.length > 1) {
+      _tabController = TabController(
+        length: widget.results.length,
+        vsync: this,
+      );
+      _tabController!.addListener(() {
+        if (!_tabController!.indexIsChanging) {
+          setState(() => _currentTab = _tabController!.index);
+        }
+      });
+    }
+    _textControllers = widget.results
+        .map((r) => TextEditingController(text: r.extractedText))
+        .toList();
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController?.dispose();
+    for (final c in _textControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   String get _combinedText =>
-      widget.results.map((r) => r.extractedText).join('\n\n');
+      _textControllers.map((c) => c.text).join('\n\n');
 
-  int get _totalWords =>
-      widget.results.fold(0, (sum, r) => sum + r.wordCount);
+  int get _totalWords {
+    final text = _combinedText.trim();
+    return text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
+  }
 
   void _copyAllText() {
     Clipboard.setData(ClipboardData(text: _combinedText));
@@ -45,6 +63,24 @@ class _ResultsScreenState extends State<ResultsScreen>
       const SnackBar(
         content: Text('Text copied to clipboard'),
         duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _shareText() async {
+    if (_combinedText.isEmpty) return;
+    await SharePlus.instance.share(
+      ShareParams(text: _combinedText),
+    );
+  }
+
+  Future<void> _shareWithImage() async {
+    final currentResult = widget.results[_currentTab];
+    final file = XFile(currentResult.imagePath);
+    await SharePlus.instance.share(
+      ShareParams(
+        text: _textControllers[_currentTab].text,
+        files: [file],
       ),
     );
   }
@@ -68,6 +104,32 @@ class _ResultsScreenState extends State<ResultsScreen>
             tooltip: 'Copy all text',
             onPressed: _combinedText.isNotEmpty ? _copyAllText : null,
           ),
+          PopupMenuButton<String>(
+            key: const ValueKey('share_menu'),
+            icon: const Icon(Icons.share),
+            onSelected: (value) {
+              if (value == 'text') _shareText();
+              if (value == 'image') _shareWithImage();
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'text',
+                child: ListTile(
+                  leading: Icon(Icons.text_snippet),
+                  title: Text('Share text'),
+                  dense: true,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'image',
+                child: ListTile(
+                  leading: Icon(Icons.image),
+                  title: Text('Share with image'),
+                  dense: true,
+                ),
+              ),
+            ],
+          ),
         ],
         bottom: hasMultiplePages
             ? TabBar(
@@ -82,11 +144,18 @@ class _ResultsScreenState extends State<ResultsScreen>
       body: hasMultiplePages
           ? TabBarView(
               controller: _tabController,
-              children: widget.results
-                  .map((r) => _ResultPageView(result: r))
-                  .toList(),
+              children: List.generate(
+                widget.results.length,
+                (i) => _ResultPageView(
+                  result: widget.results[i],
+                  textController: _textControllers[i],
+                ),
+              ),
             )
-          : _ResultPageView(result: widget.results.first),
+          : _ResultPageView(
+              result: widget.results.first,
+              textController: _textControllers.first,
+            ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
@@ -103,8 +172,12 @@ class _ResultsScreenState extends State<ResultsScreen>
 
 class _ResultPageView extends StatelessWidget {
   final ScanResult result;
+  final TextEditingController textController;
 
-  const _ResultPageView({required this.result});
+  const _ResultPageView({
+    required this.result,
+    required this.textController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -145,26 +218,50 @@ class _ResultPageView extends StatelessWidget {
           // Image thumbnail
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              File(result.imagePath),
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.file(
+                File(result.imagePath),
+                height: 200,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           const SizedBox(height: 16),
 
-          // Extracted text
-          Text(
-            'Extracted Text',
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
+          // Extracted text header
+          Row(
+            children: [
+              Text(
+                'Extracted Text',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Tap to edit',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
-          SelectableText(
-            result.extractedText,
+
+          // Editable text field
+          TextField(
+            controller: textController,
+            maxLines: null,
             style: theme.textTheme.bodyMedium,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              contentPadding: const EdgeInsets.all(16),
+            ),
           ),
         ],
       ),

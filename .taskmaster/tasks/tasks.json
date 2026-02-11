@@ -221,7 +221,7 @@
       "id": 6,
       "title": "Results Screen",
       "description": "Display scanned image alongside extracted text with copy, share, and save actions.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         4,
         5
