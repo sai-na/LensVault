@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -256,7 +255,6 @@ class _ScanThumbnailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final file = File(scan.imagePath);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -266,21 +264,11 @@ class _ScanThumbnailCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: file.existsSync()
-                  ? Image.file(
-                      file,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Center(
-                        child: Icon(
-                          Icons.image_not_supported,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
+              child: EncryptedImage(
+                imagePath: scan.imagePath,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

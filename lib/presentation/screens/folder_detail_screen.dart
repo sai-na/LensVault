@@ -7,6 +7,7 @@ import 'package:lens_vault/data/repositories/scan_repository.dart';
 import 'package:lens_vault/domain/entities/folder.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 
 final _folderScansProvider =
     FutureProvider.family<List<ScanResult>, int>((ref, folderId) async {
@@ -101,7 +102,7 @@ class _ScanTile extends StatelessWidget {
           width: 48,
           height: 48,
           child: hasImage
-              ? Image.file(File(scan.imagePath), fit: BoxFit.cover)
+              ? EncryptedImage(imagePath: scan.imagePath, fit: BoxFit.cover)
               : Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   child: Icon(Icons.image,

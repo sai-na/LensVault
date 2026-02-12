@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lens_vault/services/clipboard_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:lens_vault/services/translation_service.dart';
@@ -158,13 +158,14 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
     });
   }
 
-  void _copyTranslation() {
+  Future<void> _copyTranslation() async {
     if (_translatedText.isEmpty) return;
-    Clipboard.setData(ClipboardData(text: _translatedText));
+    final msg = await ClipboardService.copyWithAutoClear(_translatedText);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Translation copied'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class KeyManagementService {
-  static const _keyName = 'lens_vault_db_key';
+  static const _dbKeyName = 'lens_vault_db_key';
+  static const _imageKeyName = 'lens_vault_image_key';
   final FlutterSecureStorage _storage;
 
   KeyManagementService({FlutterSecureStorage? storage})
@@ -13,10 +14,18 @@ class KeyManagementService {
             );
 
   Future<String> getDatabaseKey() async {
-    var key = await _storage.read(key: _keyName);
+    return _getOrCreateKey(_dbKeyName);
+  }
+
+  Future<String> getImageEncryptionKey() async {
+    return _getOrCreateKey(_imageKeyName);
+  }
+
+  Future<String> _getOrCreateKey(String keyName) async {
+    var key = await _storage.read(key: keyName);
     if (key == null) {
       key = _generateKey();
-      await _storage.write(key: _keyName, value: key);
+      await _storage.write(key: keyName, value: key);
     }
     return key;
   }

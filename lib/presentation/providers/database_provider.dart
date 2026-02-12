@@ -10,6 +10,7 @@ import 'package:lens_vault/domain/entities/folder.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/services/export_service.dart';
+import 'package:lens_vault/services/image_encryption_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
 import 'package:lens_vault/services/vault_service.dart';
 
@@ -27,7 +28,8 @@ final appDatabaseProvider = FutureProvider<AppDatabase>((ref) async {
 
 final scanRepositoryProvider = FutureProvider<ScanRepository>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
-  return ScanRepository(db);
+  final encService = ref.read(imageEncryptionServiceProvider);
+  return ScanRepository(db, encryptionService: encService);
 });
 
 final projectRepositoryProvider =
@@ -80,6 +82,10 @@ final allTagsProvider = FutureProvider<Set<String>>((ref) async {
   final repo = ScanRepository(db);
   return repo.getAllTags();
 });
+
+final imageEncryptionServiceProvider = Provider<ImageEncryptionService>(
+  (ref) => ImageEncryptionService(ref.read(keyManagementServiceProvider)),
+);
 
 final exportServiceProvider = Provider<ExportService>(
   (ref) => ExportService(),

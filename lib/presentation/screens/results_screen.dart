@@ -1,7 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lens_vault/services/clipboard_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
@@ -9,6 +7,7 @@ import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/services/business_card_parser.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
 import 'package:lens_vault/services/export_service.dart';
+import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
@@ -75,12 +74,13 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     return text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
   }
 
-  void _copyAllText() {
-    Clipboard.setData(ClipboardData(text: _combinedText));
+  Future<void> _copyAllText() async {
+    final msg = await ClipboardService.copyWithAutoClear(_combinedText);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Text copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -424,8 +424,8 @@ void _showFullScreenImage(BuildContext context, String imagePath) {
           child: InteractiveViewer(
             minScale: 0.5,
             maxScale: 5.0,
-            child: Image.file(
-              File(imagePath),
+            child: EncryptedImage(
+              imagePath: imagePath,
               fit: BoxFit.contain,
             ),
           ),
@@ -494,8 +494,8 @@ class _ResultPageView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  File(result.imagePath),
+                child: EncryptedImage(
+                  imagePath: result.imagePath,
                   width: double.infinity,
                   fit: BoxFit.contain,
                 ),
@@ -540,8 +540,8 @@ class _ResultPageView extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 300),
-                child: Image.file(
-                  File(result.imagePath),
+                child: EncryptedImage(
+                  imagePath: result.imagePath,
                   width: double.infinity,
                   fit: BoxFit.contain,
                 ),

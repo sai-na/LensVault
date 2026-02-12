@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lens_vault/services/clipboard_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/domain/entities/receipt.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
@@ -130,7 +130,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     );
   }
 
-  void _copyAsText() {
+  Future<void> _copyAsText() async {
     final receipt = _buildReceipt();
     final buffer = StringBuffer();
     buffer.writeln(receipt.storeName);
@@ -154,11 +154,13 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
       buffer.writeln('Total: \$${receipt.total!.toStringAsFixed(2)}');
     }
 
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
+    final msg =
+        await ClipboardService.copyWithAutoClear(buffer.toString());
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Receipt copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

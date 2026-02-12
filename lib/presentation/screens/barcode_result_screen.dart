@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lens_vault/services/clipboard_service.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 import 'package:share_plus/share_plus.dart';
@@ -22,12 +22,14 @@ class BarcodeResultScreen extends StatelessWidget {
             key: const ValueKey('copy_barcode'),
             icon: const Icon(Icons.copy),
             tooltip: 'Copy',
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: result.rawValue));
+            onPressed: () async {
+              final msg =
+                  await ClipboardService.copyWithAutoClear(result.rawValue);
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Copied to clipboard'),
-                  duration: Duration(seconds: 2),
+                SnackBar(
+                  content: Text(msg),
+                  duration: const Duration(seconds: 2),
                 ),
               );
             },
@@ -218,13 +220,15 @@ class BarcodeResultScreen extends StatelessWidget {
           context,
           icon: Icons.wifi,
           label: 'Copy Wi-Fi Password',
-          onPressed: () {
+          onPressed: () async {
             if (result.wifiPassword != null) {
-              Clipboard.setData(ClipboardData(text: result.wifiPassword!));
+              final msg = await ClipboardService.copyWithAutoClear(
+                  result.wifiPassword!);
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Wi-Fi password copied'),
-                  duration: Duration(seconds: 2),
+                SnackBar(
+                  content: Text(msg),
+                  duration: const Duration(seconds: 2),
                 ),
               );
             }
@@ -239,12 +243,14 @@ class BarcodeResultScreen extends StatelessWidget {
       context,
       icon: Icons.copy,
       label: 'Copy to Clipboard',
-      onPressed: () {
-        Clipboard.setData(ClipboardData(text: result.rawValue));
+      onPressed: () async {
+        final msg =
+            await ClipboardService.copyWithAutoClear(result.rawValue);
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Copied to clipboard'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(msg),
+            duration: const Duration(seconds: 2),
           ),
         );
       },

@@ -3,16 +3,30 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:lens_vault/data/database/app_database.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/services/image_encryption_service.dart';
 
 class ScanRepository {
   final AppDatabase _db;
+  final ImageEncryptionService? _encryptionService;
 
-  ScanRepository(this._db);
+  ScanRepository(this._db, {ImageEncryptionService? encryptionService})
+      : _encryptionService = encryptionService;
 
-  Future<int> saveScan(ScanResult result, {int? projectId}) {
+  Future<int> saveScan(ScanResult result, {int? projectId}) async {
+    var imagePath = result.imagePath;
+
+    // Encrypt image if encryption service is available and file isn't already encrypted
+    if (_encryptionService != null &&
+        !ImageEncryptionService.isEncrypted(imagePath)) {
+      final file = File(imagePath);
+      if (await file.exists()) {
+        imagePath = await _encryptionService.encryptExistingFile(imagePath);
+      }
+    }
+
     return _db.into(_db.scans).insert(
           ScansCompanion.insert(
-            imagePath: result.imagePath,
+            imagePath: imagePath,
             extractedText: Value(result.extractedText),
             scanType: Value(result.scanType.name),
             createdAt: result.createdAt,

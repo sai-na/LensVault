@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lens_vault/services/clipboard_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/domain/entities/contact.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
@@ -100,13 +100,15 @@ class _BusinessCardViewScreenState
     );
   }
 
-  void _copyAsText() {
+  Future<void> _copyAsText() async {
     final contact = _buildContact();
-    Clipboard.setData(ClipboardData(text: contact.toFormattedText()));
+    final msg =
+        await ClipboardService.copyWithAutoClear(contact.toFormattedText());
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Contact copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

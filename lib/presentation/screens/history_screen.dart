@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
+import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -249,9 +248,9 @@ class _ProjectGridCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: thumbnailPath != null && File(thumbnailPath).existsSync()
-                  ? Image.file(
-                      File(thumbnailPath),
+              child: thumbnailPath != null
+                  ? EncryptedImage(
+                      imagePath: thumbnailPath,
                       width: double.infinity,
                       fit: BoxFit.cover,
                     )
@@ -316,8 +315,8 @@ class _ProjectListTile extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: thumbnailPath != null && File(thumbnailPath).existsSync()
-              ? Image.file(File(thumbnailPath), fit: BoxFit.cover)
+          child: thumbnailPath != null
+              ? EncryptedImage(imagePath: thumbnailPath, fit: BoxFit.cover)
               : Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   child: Icon(
