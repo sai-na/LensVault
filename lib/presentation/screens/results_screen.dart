@@ -281,7 +281,7 @@ void _showFullScreenImage(BuildContext context, String imagePath) {
   );
 }
 
-class _ResultPageView extends StatelessWidget {
+class _ResultPageView extends StatefulWidget {
   final ScanResult result;
   final TextEditingController textController;
   final bool isSplitView;
@@ -293,10 +293,24 @@ class _ResultPageView extends StatelessWidget {
   });
 
   @override
+  State<_ResultPageView> createState() => _ResultPageViewState();
+}
+
+class _ResultPageViewState extends State<_ResultPageView> {
+  final TransformationController _transformController =
+      TransformationController();
+
+  @override
+  void dispose() {
+    _transformController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if (!result.hasText) {
+    if (!widget.result.hasText) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -323,7 +337,7 @@ class _ResultPageView extends StatelessWidget {
       );
     }
 
-    if (isSplitView) {
+    if (widget.isSplitView) {
       return _buildSplitView(context, theme);
     }
     return _buildScrollView(context, theme);
@@ -332,20 +346,21 @@ class _ResultPageView extends StatelessWidget {
   Widget _buildSplitView(BuildContext context, ThemeData theme) {
     return Column(
       children: [
-        // Top: Image (pinned, pinch-to-zoom, double-tap for full screen)
         Expanded(
           flex: 2,
           child: GestureDetector(
-            onDoubleTap: () => _showFullScreenImage(context, result.imagePath),
+            onDoubleTap: () =>
+                _showFullScreenImage(context, widget.result.imagePath),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: InteractiveViewer(
+                  transformationController: _transformController,
                   minScale: 1.0,
                   maxScale: 4.0,
                   child: Image.file(
-                    File(result.imagePath),
+                    File(widget.result.imagePath),
                     width: double.infinity,
                     fit: BoxFit.contain,
                   ),
@@ -355,13 +370,12 @@ class _ResultPageView extends StatelessWidget {
           ),
         ),
         const Divider(height: 1),
-        // Bottom: Editable text
         Expanded(
           flex: 3,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
-              controller: textController,
+              controller: widget.textController,
               maxLines: null,
               expands: true,
               textAlignVertical: TextAlignVertical.top,
@@ -386,18 +400,19 @@ class _ResultPageView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image preview — pinch to zoom, double-tap for full screen
           GestureDetector(
-            onDoubleTap: () => _showFullScreenImage(context, result.imagePath),
+            onDoubleTap: () =>
+                _showFullScreenImage(context, widget.result.imagePath),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 300),
                 child: InteractiveViewer(
+                  transformationController: _transformController,
                   minScale: 1.0,
                   maxScale: 4.0,
                   child: Image.file(
-                    File(result.imagePath),
+                    File(widget.result.imagePath),
                     width: double.infinity,
                     fit: BoxFit.contain,
                   ),
@@ -416,7 +431,6 @@ class _ResultPageView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Extracted text header
           Row(
             children: [
               Text(
@@ -436,9 +450,8 @@ class _ResultPageView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // Editable text field
           TextField(
-            controller: textController,
+            controller: widget.textController,
             maxLines: null,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
