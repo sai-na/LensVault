@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/data/database/app_database.dart'
-    hide Project, Receipt, ReceiptItem;
+    hide Contact, Project, Receipt, ReceiptItem;
+import 'package:lens_vault/data/repositories/contact_repository.dart';
 import 'package:lens_vault/data/repositories/project_repository.dart';
 import 'package:lens_vault/data/repositories/receipt_repository.dart';
 import 'package:lens_vault/data/repositories/scan_repository.dart';
@@ -49,4 +50,10 @@ final receiptRepositoryProvider =
     FutureProvider<ReceiptRepository>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
   return ReceiptRepository(db);
+});
+
+final contactRepositoryProvider =
+    FutureProvider<ContactRepository>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  return ContactRepository(db);
 });

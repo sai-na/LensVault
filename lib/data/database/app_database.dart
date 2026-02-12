@@ -47,12 +47,24 @@ class ReceiptItems extends Table {
   IntColumn get quantity => integer().withDefault(const Constant(1))();
 }
 
-@DriftDatabase(tables: [Projects, Scans, Receipts, ReceiptItems])
+class Contacts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get scanId => integer().references(Scans, #id)();
+  TextColumn get name => text()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get email => text().nullable()();
+  TextColumn get company => text().nullable()();
+  TextColumn get jobTitle => text().nullable()();
+  TextColumn get website => text().nullable()();
+  TextColumn get address => text().nullable()();
+}
+
+@DriftDatabase(tables: [Projects, Scans, Receipts, ReceiptItems, Contacts])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +79,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(receipts);
             await m.createTable(receiptItems);
+          }
+          if (from < 4) {
+            await m.createTable(contacts);
           }
         },
       );

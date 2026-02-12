@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/services/business_card_parser.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -63,6 +64,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
 
   bool get _looksLikeReceipt =>
       ReceiptParser.looksLikeReceipt(_textControllers[_currentTab].text);
+
+  bool get _looksLikeBusinessCard =>
+      BusinessCardParser.looksLikeBusinessCard(
+          _textControllers[_currentTab].text);
 
   int get _totalWords {
     final text = _combinedText.trim();
@@ -261,25 +266,51 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_looksLikeReceipt)
+            if (_looksLikeReceipt || _looksLikeBusinessCard)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: ActionChip(
-                  key: const ValueKey('parse_receipt_chip'),
-                  avatar: const Icon(Icons.receipt_long, size: 18),
-                  label: const Text('Parse as Receipt'),
-                  onPressed: () {
-                    final result = widget.results[_currentTab];
-                    final updated = ScanResult(
-                      id: result.id,
-                      imagePath: result.imagePath,
-                      extractedText: _textControllers[_currentTab].text,
-                      textBlocks: result.textBlocks,
-                      createdAt: result.createdAt,
-                      scanType: ScanType.receipt,
-                    );
-                    context.push('/receipt', extra: updated);
-                  },
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    if (_looksLikeReceipt)
+                      ActionChip(
+                        key: const ValueKey('parse_receipt_chip'),
+                        avatar: const Icon(Icons.receipt_long, size: 18),
+                        label: const Text('Parse as Receipt'),
+                        onPressed: () {
+                          final result = widget.results[_currentTab];
+                          final updated = ScanResult(
+                            id: result.id,
+                            imagePath: result.imagePath,
+                            extractedText:
+                                _textControllers[_currentTab].text,
+                            textBlocks: result.textBlocks,
+                            createdAt: result.createdAt,
+                            scanType: ScanType.receipt,
+                          );
+                          context.push('/receipt', extra: updated);
+                        },
+                      ),
+                    if (_looksLikeBusinessCard)
+                      ActionChip(
+                        key: const ValueKey('parse_card_chip'),
+                        avatar: const Icon(Icons.contact_page, size: 18),
+                        label: const Text('Parse as Business Card'),
+                        onPressed: () {
+                          final result = widget.results[_currentTab];
+                          final updated = ScanResult(
+                            id: result.id,
+                            imagePath: result.imagePath,
+                            extractedText:
+                                _textControllers[_currentTab].text,
+                            textBlocks: result.textBlocks,
+                            createdAt: result.createdAt,
+                            scanType: ScanType.card,
+                          );
+                          context.push('/business-card', extra: updated);
+                        },
+                      ),
+                  ],
                 ),
               ),
             Text(

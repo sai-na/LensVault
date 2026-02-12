@@ -5,6 +5,7 @@ import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
 import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
+import 'package:lens_vault/presentation/screens/business_card_view_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
 
@@ -49,6 +50,13 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final scanResult = state.extra as ScanResult;
         return ReceiptViewScreen(scanResult: scanResult);
+      },
+    ),
+    GoRoute(
+      path: '/business-card',
+      builder: (context, state) {
+        final scanResult = state.extra as ScanResult;
+        return BusinessCardViewScreen(scanResult: scanResult);
       },
     ),
   ],
