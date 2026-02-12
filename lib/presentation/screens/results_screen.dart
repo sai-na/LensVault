@@ -127,10 +127,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     );
 
     nameController.dispose();
-    if (name == null || name.isEmpty) return;
+    if (name == null || name.isEmpty || !mounted) return;
 
     final projectRepo = await ref.read(projectRepositoryProvider.future);
     final scanRepo = await ref.read(scanRepositoryProvider.future);
+    if (!mounted) return;
 
     final projectId = await projectRepo.createProject(name);
 
@@ -147,15 +148,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
       await scanRepo.saveScan(updatedResult, projectId: projectId);
     }
 
+    if (!mounted) return;
     setState(() => _isSaved = true);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Saved to "$name"'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Saved to "$name"'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
