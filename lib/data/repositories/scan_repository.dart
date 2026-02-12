@@ -24,18 +24,25 @@ class ScanRepository {
         );
   }
 
-  Future<List<ScanResult>> getAllScans() async {
-    final rows = await (_db.select(_db.scans)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+  Future<List<ScanResult>> getAllScans({int? excludeFolderId}) async {
+    final query = _db.select(_db.scans)
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    if (excludeFolderId != null) {
+      query.where(
+          (t) => t.folderId.isNull() | t.folderId.equals(excludeFolderId).not());
+    }
+    final rows = await query.get();
     return rows.map(_toScanResult).toList();
   }
 
-  Stream<List<ScanResult>> watchAllScans() {
-    return (_db.select(_db.scans)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .watch()
-        .map((rows) => rows.map(_toScanResult).toList());
+  Stream<List<ScanResult>> watchAllScans({int? excludeFolderId}) {
+    final query = _db.select(_db.scans)
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    if (excludeFolderId != null) {
+      query.where(
+          (t) => t.folderId.isNull() | t.folderId.equals(excludeFolderId).not());
+    }
+    return query.watch().map((rows) => rows.map(_toScanResult).toList());
   }
 
   Future<List<ScanResult>> getScansByProject(int projectId) async {
@@ -78,17 +85,22 @@ class ScanRepository {
   }
 
   /// Search scans by extracted text, tags, and scan type.
-  Future<List<ScanResult>> searchScans(String query) async {
+  Future<List<ScanResult>> searchScans(String query,
+      {int? excludeFolderId}) async {
     final q = query.trim();
     if (q.isEmpty) return [];
 
-    final rows = await (_db.select(_db.scans)
-          ..where((t) =>
-              t.extractedText.like('%$q%') |
-              t.tags.like('%$q%') |
-              t.scanType.like('%$q%'))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    final select = _db.select(_db.scans)
+      ..where((t) =>
+          t.extractedText.like('%$q%') |
+          t.tags.like('%$q%') |
+          t.scanType.like('%$q%'))
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    if (excludeFolderId != null) {
+      select.where(
+          (t) => t.folderId.isNull() | t.folderId.equals(excludeFolderId).not());
+    }
+    final rows = await select.get();
     return rows.map(_toScanResult).toList();
   }
 
@@ -100,11 +112,16 @@ class ScanRepository {
     return rows.map(_toScanResult).toList();
   }
 
-  Future<List<ScanResult>> getScansByTag(String tag) async {
-    final rows = await (_db.select(_db.scans)
-          ..where((t) => t.tags.like('%$tag%'))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+  Future<List<ScanResult>> getScansByTag(String tag,
+      {int? excludeFolderId}) async {
+    final select = _db.select(_db.scans)
+      ..where((t) => t.tags.like('%$tag%'))
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    if (excludeFolderId != null) {
+      select.where(
+          (t) => t.folderId.isNull() | t.folderId.equals(excludeFolderId).not());
+    }
+    final rows = await select.get();
     // Filter more precisely to avoid partial matches
     return rows
         .where((r) => _getTags(r.tags).contains(tag))

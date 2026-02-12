@@ -26,11 +26,11 @@ void main() {
     test('getAllFolders returns created folders with default ones', () async {
       // Default folders are created on DB init
       final defaultFolders = await folderRepo.getAllFolders();
-      expect(defaultFolders.length, 4); // All Scans, Documents, Receipts, Cards
+      expect(defaultFolders.length, 5); // All Scans, Documents, Receipts, Cards, Vault
 
       await folderRepo.createFolder('Custom Folder');
       final allFolders = await folderRepo.getAllFolders();
-      expect(allFolders.length, 5);
+      expect(allFolders.length, 6);
       expect(allFolders.last.name, 'Custom Folder');
     });
 
@@ -137,11 +137,26 @@ void main() {
     test('default folders are marked as isDefault', () async {
       final folders = await folderRepo.getAllFolders();
       final defaultFolders = folders.where((f) => f.isDefault).toList();
-      expect(defaultFolders.length, 4);
+      expect(defaultFolders.length, 5);
       expect(
         defaultFolders.map((f) => f.name).toSet(),
-        {'All Scans', 'Documents', 'Receipts', 'Cards'},
+        {'All Scans', 'Documents', 'Receipts', 'Cards', 'Vault'},
       );
+    });
+
+    test('vault folder is marked as isVault', () async {
+      final folders = await folderRepo.getAllFolders();
+      final vaultFolders = folders.where((f) => f.isVault).toList();
+      expect(vaultFolders.length, 1);
+      expect(vaultFolders.first.name, 'Vault');
+      expect(vaultFolders.first.isDefault, isTrue);
+    });
+
+    test('getVaultFolder returns vault folder', () async {
+      final vault = await folderRepo.getVaultFolder();
+      expect(vault, isNotNull);
+      expect(vault!.name, 'Vault');
+      expect(vault.isVault, isTrue);
     });
   });
 }

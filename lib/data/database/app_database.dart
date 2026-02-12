@@ -58,6 +58,8 @@ class Folders extends Table {
       integer().withDefault(const Constant(0xFF6750A4))();
   BoolColumn get isDefault =>
       boolean().withDefault(const Constant(false))();
+  BoolColumn get isVault =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 }
 
@@ -79,14 +81,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
-          // Insert default folders
           await _insertDefaultFolders();
+          await _insertVaultFolder();
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -109,6 +111,12 @@ class AppDatabase extends _$AppDatabase {
             );
             await _insertDefaultFolders();
           }
+          if (from < 6) {
+            await customStatement(
+              'ALTER TABLE folders ADD COLUMN is_vault BOOLEAN NOT NULL DEFAULT 0',
+            );
+            await _insertVaultFolder();
+          }
         },
       );
 
@@ -129,6 +137,17 @@ class AppDatabase extends _$AppDatabase {
         createdAt: now,
       ));
     }
+  }
+
+  Future<void> _insertVaultFolder() async {
+    await into(folders).insert(FoldersCompanion.insert(
+      name: 'Vault',
+      iconCodePoint: const Value(0xe897), // Icons.lock
+      colorValue: const Value(0xFFE53935), // Red
+      isDefault: const Value(true),
+      isVault: const Value(true),
+      createdAt: DateTime.now(),
+    ));
   }
 
   static Future<AppDatabase> create(String encryptionKey) async {

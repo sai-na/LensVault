@@ -316,6 +316,21 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isVaultMeta = const VerificationMeta(
+    'isVault',
+  );
+  @override
+  late final GeneratedColumn<bool> isVault = GeneratedColumn<bool>(
+    'is_vault',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_vault" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -334,6 +349,7 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     iconCodePoint,
     colorValue,
     isDefault,
+    isVault,
     createdAt,
   ];
   @override
@@ -380,6 +396,12 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
         isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
       );
     }
+    if (data.containsKey('is_vault')) {
+      context.handle(
+        _isVaultMeta,
+        isVault.isAcceptableOrUnknown(data['is_vault']!, _isVaultMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -417,6 +439,10 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_default'],
       )!,
+      isVault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_vault'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -436,6 +462,7 @@ class Folder extends DataClass implements Insertable<Folder> {
   final int iconCodePoint;
   final int colorValue;
   final bool isDefault;
+  final bool isVault;
   final DateTime createdAt;
   const Folder({
     required this.id,
@@ -443,6 +470,7 @@ class Folder extends DataClass implements Insertable<Folder> {
     required this.iconCodePoint,
     required this.colorValue,
     required this.isDefault,
+    required this.isVault,
     required this.createdAt,
   });
   @override
@@ -453,6 +481,7 @@ class Folder extends DataClass implements Insertable<Folder> {
     map['icon_code_point'] = Variable<int>(iconCodePoint);
     map['color_value'] = Variable<int>(colorValue);
     map['is_default'] = Variable<bool>(isDefault);
+    map['is_vault'] = Variable<bool>(isVault);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -464,6 +493,7 @@ class Folder extends DataClass implements Insertable<Folder> {
       iconCodePoint: Value(iconCodePoint),
       colorValue: Value(colorValue),
       isDefault: Value(isDefault),
+      isVault: Value(isVault),
       createdAt: Value(createdAt),
     );
   }
@@ -479,6 +509,7 @@ class Folder extends DataClass implements Insertable<Folder> {
       iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
       colorValue: serializer.fromJson<int>(json['colorValue']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
+      isVault: serializer.fromJson<bool>(json['isVault']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -491,6 +522,7 @@ class Folder extends DataClass implements Insertable<Folder> {
       'iconCodePoint': serializer.toJson<int>(iconCodePoint),
       'colorValue': serializer.toJson<int>(colorValue),
       'isDefault': serializer.toJson<bool>(isDefault),
+      'isVault': serializer.toJson<bool>(isVault),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -501,6 +533,7 @@ class Folder extends DataClass implements Insertable<Folder> {
     int? iconCodePoint,
     int? colorValue,
     bool? isDefault,
+    bool? isVault,
     DateTime? createdAt,
   }) => Folder(
     id: id ?? this.id,
@@ -508,6 +541,7 @@ class Folder extends DataClass implements Insertable<Folder> {
     iconCodePoint: iconCodePoint ?? this.iconCodePoint,
     colorValue: colorValue ?? this.colorValue,
     isDefault: isDefault ?? this.isDefault,
+    isVault: isVault ?? this.isVault,
     createdAt: createdAt ?? this.createdAt,
   );
   Folder copyWithCompanion(FoldersCompanion data) {
@@ -521,6 +555,7 @@ class Folder extends DataClass implements Insertable<Folder> {
           ? data.colorValue.value
           : this.colorValue,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      isVault: data.isVault.present ? data.isVault.value : this.isVault,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -533,14 +568,22 @@ class Folder extends DataClass implements Insertable<Folder> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('colorValue: $colorValue, ')
           ..write('isDefault: $isDefault, ')
+          ..write('isVault: $isVault, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, iconCodePoint, colorValue, isDefault, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    iconCodePoint,
+    colorValue,
+    isDefault,
+    isVault,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -550,6 +593,7 @@ class Folder extends DataClass implements Insertable<Folder> {
           other.iconCodePoint == this.iconCodePoint &&
           other.colorValue == this.colorValue &&
           other.isDefault == this.isDefault &&
+          other.isVault == this.isVault &&
           other.createdAt == this.createdAt);
 }
 
@@ -559,6 +603,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
   final Value<int> iconCodePoint;
   final Value<int> colorValue;
   final Value<bool> isDefault;
+  final Value<bool> isVault;
   final Value<DateTime> createdAt;
   const FoldersCompanion({
     this.id = const Value.absent(),
@@ -566,6 +611,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     this.iconCodePoint = const Value.absent(),
     this.colorValue = const Value.absent(),
     this.isDefault = const Value.absent(),
+    this.isVault = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   FoldersCompanion.insert({
@@ -574,6 +620,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     this.iconCodePoint = const Value.absent(),
     this.colorValue = const Value.absent(),
     this.isDefault = const Value.absent(),
+    this.isVault = const Value.absent(),
     required DateTime createdAt,
   }) : name = Value(name),
        createdAt = Value(createdAt);
@@ -583,6 +630,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     Expression<int>? iconCodePoint,
     Expression<int>? colorValue,
     Expression<bool>? isDefault,
+    Expression<bool>? isVault,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -591,6 +639,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
       if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
       if (colorValue != null) 'color_value': colorValue,
       if (isDefault != null) 'is_default': isDefault,
+      if (isVault != null) 'is_vault': isVault,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -601,6 +650,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     Value<int>? iconCodePoint,
     Value<int>? colorValue,
     Value<bool>? isDefault,
+    Value<bool>? isVault,
     Value<DateTime>? createdAt,
   }) {
     return FoldersCompanion(
@@ -609,6 +659,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
       iconCodePoint: iconCodePoint ?? this.iconCodePoint,
       colorValue: colorValue ?? this.colorValue,
       isDefault: isDefault ?? this.isDefault,
+      isVault: isVault ?? this.isVault,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -631,6 +682,9 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     if (isDefault.present) {
       map['is_default'] = Variable<bool>(isDefault.value);
     }
+    if (isVault.present) {
+      map['is_vault'] = Variable<bool>(isVault.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -645,6 +699,7 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('colorValue: $colorValue, ')
           ..write('isDefault: $isDefault, ')
+          ..write('isVault: $isVault, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2838,6 +2893,7 @@ typedef $$FoldersTableCreateCompanionBuilder =
       Value<int> iconCodePoint,
       Value<int> colorValue,
       Value<bool> isDefault,
+      Value<bool> isVault,
       required DateTime createdAt,
     });
 typedef $$FoldersTableUpdateCompanionBuilder =
@@ -2847,6 +2903,7 @@ typedef $$FoldersTableUpdateCompanionBuilder =
       Value<int> iconCodePoint,
       Value<int> colorValue,
       Value<bool> isDefault,
+      Value<bool> isVault,
       Value<DateTime> createdAt,
     });
 
@@ -2905,6 +2962,11 @@ class $$FoldersTableFilterComposer
 
   ColumnFilters<bool> get isDefault => $composableBuilder(
     column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVault => $composableBuilder(
+    column: $table.isVault,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2973,6 +3035,11 @@ class $$FoldersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isVault => $composableBuilder(
+    column: $table.isVault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3006,6 +3073,9 @@ class $$FoldersTableAnnotationComposer
 
   GeneratedColumn<bool> get isDefault =>
       $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVault =>
+      $composableBuilder(column: $table.isVault, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3069,6 +3139,7 @@ class $$FoldersTableTableManager
                 Value<int> iconCodePoint = const Value.absent(),
                 Value<int> colorValue = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
+                Value<bool> isVault = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => FoldersCompanion(
                 id: id,
@@ -3076,6 +3147,7 @@ class $$FoldersTableTableManager
                 iconCodePoint: iconCodePoint,
                 colorValue: colorValue,
                 isDefault: isDefault,
+                isVault: isVault,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -3085,6 +3157,7 @@ class $$FoldersTableTableManager
                 Value<int> iconCodePoint = const Value.absent(),
                 Value<int> colorValue = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
+                Value<bool> isVault = const Value.absent(),
                 required DateTime createdAt,
               }) => FoldersCompanion.insert(
                 id: id,
@@ -3092,6 +3165,7 @@ class $$FoldersTableTableManager
                 iconCodePoint: iconCodePoint,
                 colorValue: colorValue,
                 isDefault: isDefault,
+                isVault: isVault,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

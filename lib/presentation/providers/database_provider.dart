@@ -11,6 +11,7 @@ import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
+import 'package:lens_vault/services/vault_service.dart';
 
 final keyManagementServiceProvider = Provider<KeyManagementService>(
   (ref) => KeyManagementService(),
@@ -38,8 +39,9 @@ final projectRepositoryProvider =
 
 final allScansProvider = StreamProvider<List<ScanResult>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
+  final vaultId = await ref.watch(vaultFolderIdProvider.future);
   final repo = ScanRepository(db);
-  yield* repo.watchAllScans();
+  yield* repo.watchAllScans(excludeFolderId: vaultId);
 });
 
 final allProjectsProvider = StreamProvider<List<Project>>((ref) async* {
@@ -82,3 +84,15 @@ final allTagsProvider = FutureProvider<Set<String>>((ref) async {
 final exportServiceProvider = Provider<ExportService>(
   (ref) => ExportService(),
 );
+
+final vaultServiceProvider = Provider<VaultService>(
+  (ref) => VaultService(),
+);
+
+final vaultStateProvider = StateProvider<bool>((ref) => false);
+
+final vaultFolderIdProvider = FutureProvider<int?>((ref) async {
+  final repo = await ref.watch(folderRepositoryProvider.future);
+  final folder = await repo.getVaultFolder();
+  return folder?.id;
+});

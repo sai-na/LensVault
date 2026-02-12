@@ -14,6 +14,7 @@ import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
 import 'package:lens_vault/presentation/screens/handwriting_screen.dart';
 import 'package:lens_vault/presentation/screens/search_screen.dart';
+import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
 import 'package:lens_vault/presentation/screens/translate_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
@@ -103,6 +104,13 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/handwriting',
       builder: (context, state) => const HandwritingScreen(),
+    ),
+    GoRoute(
+      path: '/vault-auth',
+      builder: (context, state) {
+        final mode = state.extra as VaultAuthMode? ?? VaultAuthMode.verify;
+        return VaultAuthScreen(mode: mode);
+      },
     ),
   ],
 );

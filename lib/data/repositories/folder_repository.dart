@@ -106,6 +106,15 @@ class FolderRepository {
     return row.read(count) ?? 0;
   }
 
+  Future<Folder?> getVaultFolder() async {
+    final row = await (_db.select(_db.folders)
+          ..where((t) => t.isVault.equals(true)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    final count = await _countScans(row.id);
+    return _toFolder(row, count);
+  }
+
   Folder _toFolder(dynamic row, int scanCount) {
     return Folder(
       id: row.id as int,
@@ -113,6 +122,7 @@ class FolderRepository {
       iconCodePoint: row.iconCodePoint as int,
       colorValue: row.colorValue as int,
       isDefault: row.isDefault as bool,
+      isVault: row.isVault as bool,
       createdAt: row.createdAt as DateTime,
       scanCount: scanCount,
     );

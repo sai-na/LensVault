@@ -6,6 +6,7 @@ class Folder {
   final int iconCodePoint;
   final int colorValue;
   final bool isDefault;
+  final bool isVault;
   final DateTime createdAt;
   final int scanCount;
 
@@ -15,6 +16,7 @@ class Folder {
     this.iconCodePoint = 0xe2c7, // Icons.folder
     this.colorValue = 0xFF6750A4, // primary purple
     this.isDefault = false,
+    this.isVault = false,
     required this.createdAt,
     this.scanCount = 0,
   });

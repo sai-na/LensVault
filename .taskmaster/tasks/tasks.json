@@ -741,7 +741,7 @@
       "id": 19,
       "title": "Vault Mode",
       "description": "Implement PIN and biometric-locked folder for sensitive documents using flutter_secure_storage.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         13
       ],

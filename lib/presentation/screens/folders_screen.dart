@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/folder.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
 
 class FoldersScreen extends ConsumerWidget {
   const FoldersScreen({super.key});
@@ -47,8 +48,9 @@ class FoldersScreen extends ConsumerWidget {
               final folder = folders[index];
               return _FolderCard(
                 folder: folder,
-                onTap: () =>
-                    context.push('/folder/${folder.id}'),
+                onTap: () => folder.isVault
+                    ? _openVaultFolder(context, ref, folder)
+                    : context.push('/folder/${folder.id}'),
                 onLongPress: folder.isDefault
                     ? null
                     : () => _showFolderOptions(context, ref, folder),
@@ -63,6 +65,49 @@ class FoldersScreen extends ConsumerWidget {
         child: const Icon(Icons.create_new_folder),
       ),
     );
+  }
+
+  Future<void> _openVaultFolder(
+      BuildContext context, WidgetRef ref, Folder folder) async {
+    final vault = ref.read(vaultServiceProvider);
+
+    // Check if PIN is set up
+    final hasPin = await vault.hasPin();
+    if (!hasPin) {
+      // First time: set up PIN
+      if (!context.mounted) return;
+      final result = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const VaultAuthScreen(mode: VaultAuthMode.setup),
+        ),
+      );
+      if (result == true && context.mounted) {
+        context.push('/folder/${folder.id}');
+      }
+      return;
+    }
+
+    // Already unlocked this session
+    if (vault.isUnlocked) {
+      if (!context.mounted) return;
+      context.push('/folder/${folder.id}');
+      return;
+    }
+
+    // Need to authenticate
+    if (!context.mounted) return;
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            const VaultAuthScreen(mode: VaultAuthMode.verify),
+      ),
+    );
+    if (result == true && context.mounted) {
+      context.push('/folder/${folder.id}');
+    }
   }
 
   Future<void> _showCreateFolderDialog(
@@ -177,10 +222,28 @@ class _FolderCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                folder.icon,
-                size: 36,
-                color: folder.color,
+              Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  Icon(
+                    folder.icon,
+                    size: 36,
+                    color: folder.color,
+                  ),
+                  if (folder.isVault)
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.shield,
+                        size: 14,
+                        color: folder.color,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               Text(
@@ -192,7 +255,9 @@ class _FolderCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${folder.scanCount} scan${folder.scanCount == 1 ? '' : 's'}',
+                folder.isVault
+                    ? '${folder.scanCount} secured'
+                    : '${folder.scanCount} scan${folder.scanCount == 1 ? '' : 's'}',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
