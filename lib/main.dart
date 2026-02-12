@@ -3,14 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/core/routes/app_router.dart';
 import 'package:lens_vault/core/theme/app_theme.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/presentation/screens/onboarding_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: LensVaultApp()));
+  final prefs = await SharedPreferences.getInstance();
+  final onboardingComplete =
+      prefs.getBool(OnboardingScreen.onboardingCompleteKey) ?? false;
+  runApp(ProviderScope(
+    child: LensVaultApp(showOnboarding: !onboardingComplete),
+  ));
 }
 
 class LensVaultApp extends ConsumerStatefulWidget {
-  const LensVaultApp({super.key});
+  final bool showOnboarding;
+
+  const LensVaultApp({super.key, this.showOnboarding = false});
 
   @override
   ConsumerState<LensVaultApp> createState() => _LensVaultAppState();
@@ -48,7 +57,9 @@ class _LensVaultAppState extends ConsumerState<LensVaultApp>
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
-      routerConfig: appRouter,
+      routerConfig: createRouter(
+        initialLocation: widget.showOnboarding ? '/onboarding' : '/',
+      ),
     );
   }
 }

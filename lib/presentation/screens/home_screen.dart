@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
+import 'package:lens_vault/presentation/screens/onboarding_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -23,6 +25,26 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.history),
             tooltip: 'Scan History',
             onPressed: () => context.push('/history'),
+          ),
+          PopupMenuButton<String>(
+            key: const ValueKey('more_menu'),
+            onSelected: (value) {
+              if (value == 'onboarding') {
+                _replayOnboarding(context);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'onboarding',
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 20),
+                    SizedBox(width: 12),
+                    Text('App Tour'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -88,6 +110,14 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _replayOnboarding(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(OnboardingScreen.onboardingCompleteKey, false);
+    if (context.mounted) {
+      context.go('/onboarding');
+    }
   }
 
   Future<void> _startScan(BuildContext context, WidgetRef ref) async {

@@ -890,7 +890,7 @@
       "id": 23,
       "title": "Onboarding Screens",
       "description": "Create a 3-slide onboarding experience for first-time users highlighting scan, organize, and privacy features.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         1
       ],
@@ -902,7 +902,7 @@
           "id": 1,
           "title": "Build 3-slide onboarding with PageView",
           "description": "Create onboarding screen with scan, organize, and privacy slides",
-          "status": "pending",
+          "status": "done",
           "dependencies": [],
           "details": "Create OnboardingScreen with PageView. 3 pages with icon, title, description. Dot indicator, skip button, next/done button. Set shared_preferences flag on completion."
         }
