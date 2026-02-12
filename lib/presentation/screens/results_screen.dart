@@ -94,39 +94,42 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   }
 
   Future<void> _saveAsProject() async {
-    final nameController = TextEditingController(
-      text: 'Scan ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}',
-    );
-
+    // Show dialog — controller is owned inside the dialog via StatefulBuilder
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Save Project'),
-        content: TextField(
-          key: const ValueKey('project_name_field'),
-          controller: nameController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Project name',
-            border: OutlineInputBorder(),
+      builder: (dialogContext) {
+        final controller = TextEditingController(
+          text:
+              'Scan ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}',
+        );
+        return AlertDialog(
+          title: const Text('Save Project'),
+          content: TextField(
+            key: const ValueKey('project_name_field'),
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Project name',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) =>
+                Navigator.pop(dialogContext, value.trim()),
           ),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, nameController.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
 
-    nameController.dispose();
     if (name == null || name.isEmpty || !mounted) return;
 
     final projectRepo = await ref.read(projectRepositoryProvider.future);
@@ -149,13 +152,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     }
 
     if (!mounted) return;
-    setState(() => _isSaved = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Saved to "$name"'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+
+    // Defer setState to next frame so dialog teardown completes fully
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _isSaved = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Saved to "$name"'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    });
   }
 
   @override
@@ -179,7 +187,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
           ),
           IconButton(
             key: const ValueKey('split_view_button'),
-            icon: Icon(_isSplitView ? Icons.view_stream : Icons.vertical_split),
+            icon: Icon(
+                _isSplitView ? Icons.view_stream : Icons.vertical_split),
             tooltip: _isSplitView ? 'Scroll view' : 'Split view',
             onPressed: () => setState(() => _isSplitView = !_isSplitView),
           ),
@@ -281,7 +290,7 @@ void _showFullScreenImage(BuildContext context, String imagePath) {
   );
 }
 
-class _ResultPageView extends StatefulWidget {
+class _ResultPageView extends StatelessWidget {
   final ScanResult result;
   final TextEditingController textController;
   final bool isSplitView;
@@ -293,24 +302,10 @@ class _ResultPageView extends StatefulWidget {
   });
 
   @override
-  State<_ResultPageView> createState() => _ResultPageViewState();
-}
-
-class _ResultPageViewState extends State<_ResultPageView> {
-  final TransformationController _transformController =
-      TransformationController();
-
-  @override
-  void dispose() {
-    _transformController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if (!widget.result.hasText) {
+    if (!result.hasText) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -337,7 +332,7 @@ class _ResultPageViewState extends State<_ResultPageView> {
       );
     }
 
-    if (widget.isSplitView) {
+    if (isSplitView) {
       return _buildSplitView(context, theme);
     }
     return _buildScrollView(context, theme);
@@ -349,21 +344,15 @@ class _ResultPageViewState extends State<_ResultPageView> {
         Expanded(
           flex: 2,
           child: GestureDetector(
-            onDoubleTap: () =>
-                _showFullScreenImage(context, widget.result.imagePath),
+            onTap: () => _showFullScreenImage(context, result.imagePath),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: InteractiveViewer(
-                  transformationController: _transformController,
-                  minScale: 1.0,
-                  maxScale: 4.0,
-                  child: Image.file(
-                    File(widget.result.imagePath),
-                    width: double.infinity,
-                    fit: BoxFit.contain,
-                  ),
+                child: Image.file(
+                  File(result.imagePath),
+                  width: double.infinity,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),
@@ -375,7 +364,7 @@ class _ResultPageViewState extends State<_ResultPageView> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
-              controller: widget.textController,
+              controller: textController,
               maxLines: null,
               expands: true,
               textAlignVertical: TextAlignVertical.top,
@@ -401,21 +390,15 @@ class _ResultPageViewState extends State<_ResultPageView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onDoubleTap: () =>
-                _showFullScreenImage(context, widget.result.imagePath),
+            onTap: () => _showFullScreenImage(context, result.imagePath),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 300),
-                child: InteractiveViewer(
-                  transformationController: _transformController,
-                  minScale: 1.0,
-                  maxScale: 4.0,
-                  child: Image.file(
-                    File(widget.result.imagePath),
-                    width: double.infinity,
-                    fit: BoxFit.contain,
-                  ),
+                child: Image.file(
+                  File(result.imagePath),
+                  width: double.infinity,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),
@@ -423,7 +406,7 @@ class _ResultPageViewState extends State<_ResultPageView> {
           const SizedBox(height: 4),
           Center(
             child: Text(
-              'Pinch to zoom · Double-tap for full screen',
+              'Tap image to zoom',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -451,7 +434,7 @@ class _ResultPageViewState extends State<_ResultPageView> {
           const SizedBox(height: 8),
 
           TextField(
-            controller: widget.textController,
+            controller: textController,
             maxLines: null,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
