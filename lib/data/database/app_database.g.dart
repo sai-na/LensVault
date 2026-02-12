@@ -807,6 +807,18 @@ class $ScansTable extends Scans with TableInfo<$ScansTable, Scan> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pageOrderMeta = const VerificationMeta(
+    'pageOrder',
+  );
+  @override
+  late final GeneratedColumn<int> pageOrder = GeneratedColumn<int>(
+    'page_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -817,6 +829,7 @@ class $ScansTable extends Scans with TableInfo<$ScansTable, Scan> {
     projectId,
     folderId,
     tags,
+    pageOrder,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -882,6 +895,12 @@ class $ScansTable extends Scans with TableInfo<$ScansTable, Scan> {
         tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
       );
     }
+    if (data.containsKey('page_order')) {
+      context.handle(
+        _pageOrderMeta,
+        pageOrder.isAcceptableOrUnknown(data['page_order']!, _pageOrderMeta),
+      );
+    }
     return context;
   }
 
@@ -923,6 +942,10 @@ class $ScansTable extends Scans with TableInfo<$ScansTable, Scan> {
         DriftSqlType.string,
         data['${effectivePrefix}tags'],
       ),
+      pageOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_order'],
+      )!,
     );
   }
 
@@ -941,6 +964,7 @@ class Scan extends DataClass implements Insertable<Scan> {
   final int? projectId;
   final int? folderId;
   final String? tags;
+  final int pageOrder;
   const Scan({
     required this.id,
     required this.imagePath,
@@ -950,6 +974,7 @@ class Scan extends DataClass implements Insertable<Scan> {
     this.projectId,
     this.folderId,
     this.tags,
+    required this.pageOrder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -968,6 +993,7 @@ class Scan extends DataClass implements Insertable<Scan> {
     if (!nullToAbsent || tags != null) {
       map['tags'] = Variable<String>(tags);
     }
+    map['page_order'] = Variable<int>(pageOrder);
     return map;
   }
 
@@ -985,6 +1011,7 @@ class Scan extends DataClass implements Insertable<Scan> {
           ? const Value.absent()
           : Value(folderId),
       tags: tags == null && nullToAbsent ? const Value.absent() : Value(tags),
+      pageOrder: Value(pageOrder),
     );
   }
 
@@ -1002,6 +1029,7 @@ class Scan extends DataClass implements Insertable<Scan> {
       projectId: serializer.fromJson<int?>(json['projectId']),
       folderId: serializer.fromJson<int?>(json['folderId']),
       tags: serializer.fromJson<String?>(json['tags']),
+      pageOrder: serializer.fromJson<int>(json['pageOrder']),
     );
   }
   @override
@@ -1016,6 +1044,7 @@ class Scan extends DataClass implements Insertable<Scan> {
       'projectId': serializer.toJson<int?>(projectId),
       'folderId': serializer.toJson<int?>(folderId),
       'tags': serializer.toJson<String?>(tags),
+      'pageOrder': serializer.toJson<int>(pageOrder),
     };
   }
 
@@ -1028,6 +1057,7 @@ class Scan extends DataClass implements Insertable<Scan> {
     Value<int?> projectId = const Value.absent(),
     Value<int?> folderId = const Value.absent(),
     Value<String?> tags = const Value.absent(),
+    int? pageOrder,
   }) => Scan(
     id: id ?? this.id,
     imagePath: imagePath ?? this.imagePath,
@@ -1037,6 +1067,7 @@ class Scan extends DataClass implements Insertable<Scan> {
     projectId: projectId.present ? projectId.value : this.projectId,
     folderId: folderId.present ? folderId.value : this.folderId,
     tags: tags.present ? tags.value : this.tags,
+    pageOrder: pageOrder ?? this.pageOrder,
   );
   Scan copyWithCompanion(ScansCompanion data) {
     return Scan(
@@ -1050,6 +1081,7 @@ class Scan extends DataClass implements Insertable<Scan> {
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       tags: data.tags.present ? data.tags.value : this.tags,
+      pageOrder: data.pageOrder.present ? data.pageOrder.value : this.pageOrder,
     );
   }
 
@@ -1063,7 +1095,8 @@ class Scan extends DataClass implements Insertable<Scan> {
           ..write('createdAt: $createdAt, ')
           ..write('projectId: $projectId, ')
           ..write('folderId: $folderId, ')
-          ..write('tags: $tags')
+          ..write('tags: $tags, ')
+          ..write('pageOrder: $pageOrder')
           ..write(')'))
         .toString();
   }
@@ -1078,6 +1111,7 @@ class Scan extends DataClass implements Insertable<Scan> {
     projectId,
     folderId,
     tags,
+    pageOrder,
   );
   @override
   bool operator ==(Object other) =>
@@ -1090,7 +1124,8 @@ class Scan extends DataClass implements Insertable<Scan> {
           other.createdAt == this.createdAt &&
           other.projectId == this.projectId &&
           other.folderId == this.folderId &&
-          other.tags == this.tags);
+          other.tags == this.tags &&
+          other.pageOrder == this.pageOrder);
 }
 
 class ScansCompanion extends UpdateCompanion<Scan> {
@@ -1102,6 +1137,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
   final Value<int?> projectId;
   final Value<int?> folderId;
   final Value<String?> tags;
+  final Value<int> pageOrder;
   const ScansCompanion({
     this.id = const Value.absent(),
     this.imagePath = const Value.absent(),
@@ -1111,6 +1147,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
     this.projectId = const Value.absent(),
     this.folderId = const Value.absent(),
     this.tags = const Value.absent(),
+    this.pageOrder = const Value.absent(),
   });
   ScansCompanion.insert({
     this.id = const Value.absent(),
@@ -1121,6 +1158,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
     this.projectId = const Value.absent(),
     this.folderId = const Value.absent(),
     this.tags = const Value.absent(),
+    this.pageOrder = const Value.absent(),
   }) : imagePath = Value(imagePath),
        createdAt = Value(createdAt);
   static Insertable<Scan> custom({
@@ -1132,6 +1170,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
     Expression<int>? projectId,
     Expression<int>? folderId,
     Expression<String>? tags,
+    Expression<int>? pageOrder,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1142,6 +1181,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
       if (projectId != null) 'project_id': projectId,
       if (folderId != null) 'folder_id': folderId,
       if (tags != null) 'tags': tags,
+      if (pageOrder != null) 'page_order': pageOrder,
     });
   }
 
@@ -1154,6 +1194,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
     Value<int?>? projectId,
     Value<int?>? folderId,
     Value<String?>? tags,
+    Value<int>? pageOrder,
   }) {
     return ScansCompanion(
       id: id ?? this.id,
@@ -1164,6 +1205,7 @@ class ScansCompanion extends UpdateCompanion<Scan> {
       projectId: projectId ?? this.projectId,
       folderId: folderId ?? this.folderId,
       tags: tags ?? this.tags,
+      pageOrder: pageOrder ?? this.pageOrder,
     );
   }
 
@@ -1194,6 +1236,9 @@ class ScansCompanion extends UpdateCompanion<Scan> {
     if (tags.present) {
       map['tags'] = Variable<String>(tags.value);
     }
+    if (pageOrder.present) {
+      map['page_order'] = Variable<int>(pageOrder.value);
+    }
     return map;
   }
 
@@ -1207,7 +1252,8 @@ class ScansCompanion extends UpdateCompanion<Scan> {
           ..write('createdAt: $createdAt, ')
           ..write('projectId: $projectId, ')
           ..write('folderId: $folderId, ')
-          ..write('tags: $tags')
+          ..write('tags: $tags, ')
+          ..write('pageOrder: $pageOrder')
           ..write(')'))
         .toString();
   }
@@ -3227,6 +3273,7 @@ typedef $$ScansTableCreateCompanionBuilder =
       Value<int?> projectId,
       Value<int?> folderId,
       Value<String?> tags,
+      Value<int> pageOrder,
     });
 typedef $$ScansTableUpdateCompanionBuilder =
     ScansCompanion Function({
@@ -3238,6 +3285,7 @@ typedef $$ScansTableUpdateCompanionBuilder =
       Value<int?> projectId,
       Value<int?> folderId,
       Value<String?> tags,
+      Value<int> pageOrder,
     });
 
 final class $$ScansTableReferences
@@ -3352,6 +3400,11 @@ class $$ScansTableFilterComposer extends Composer<_$AppDatabase, $ScansTable> {
 
   ColumnFilters<String> get tags => $composableBuilder(
     column: $table.tags,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pageOrder => $composableBuilder(
+    column: $table.pageOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3491,6 +3544,11 @@ class $$ScansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pageOrder => $composableBuilder(
+    column: $table.pageOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3566,6 +3624,9 @@ class $$ScansTableAnnotationComposer
 
   GeneratedColumn<String> get tags =>
       $composableBuilder(column: $table.tags, builder: (column) => column);
+
+  GeneratedColumn<int> get pageOrder =>
+      $composableBuilder(column: $table.pageOrder, builder: (column) => column);
 
   $$ProjectsTableAnnotationComposer get projectId {
     final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -3705,6 +3766,7 @@ class $$ScansTableTableManager
                 Value<int?> projectId = const Value.absent(),
                 Value<int?> folderId = const Value.absent(),
                 Value<String?> tags = const Value.absent(),
+                Value<int> pageOrder = const Value.absent(),
               }) => ScansCompanion(
                 id: id,
                 imagePath: imagePath,
@@ -3714,6 +3776,7 @@ class $$ScansTableTableManager
                 projectId: projectId,
                 folderId: folderId,
                 tags: tags,
+                pageOrder: pageOrder,
               ),
           createCompanionCallback:
               ({
@@ -3725,6 +3788,7 @@ class $$ScansTableTableManager
                 Value<int?> projectId = const Value.absent(),
                 Value<int?> folderId = const Value.absent(),
                 Value<String?> tags = const Value.absent(),
+                Value<int> pageOrder = const Value.absent(),
               }) => ScansCompanion.insert(
                 id: id,
                 imagePath: imagePath,
@@ -3734,6 +3798,7 @@ class $$ScansTableTableManager
                 projectId: projectId,
                 folderId: folderId,
                 tags: tags,
+                pageOrder: pageOrder,
               ),
           withReferenceMapper: (p0) => p0
               .map(

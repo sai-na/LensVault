@@ -666,7 +666,7 @@
       "id": 17,
       "title": "Batch Scanning",
       "description": "Enable scanning multiple pages into a single multi-page document.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         2,
         7
@@ -679,7 +679,7 @@
           "id": 1,
           "title": "Add batch mode to camera screen",
           "description": "Implement multi-capture flow with page counter and continue/done buttons",
-          "status": "pending",
+          "status": "done",
           "dependencies": [],
           "details": "Add batch mode toggle to CameraScreen. After capture, show 'Add Page' and 'Done' buttons. Track list of captured image paths. Show page count."
         },
@@ -687,7 +687,7 @@
           "id": 2,
           "title": "Build batch review screen with reorder and delete",
           "description": "Create page review screen with thumbnails, drag-to-reorder, and delete",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             1
           ],
@@ -697,7 +697,7 @@
           "id": 3,
           "title": "Update Scan model for multi-page support",
           "description": "Extend Scan to support multiple images and combined text",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             2
           ],
@@ -962,7 +962,7 @@
       "id": 25,
       "title": "Security Hardening",
       "description": "Implement comprehensive security features: encrypted image storage, Android Keystore key management, cloud backup configuration, and auto-clear clipboard for the privacy-first app.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         7,
         19

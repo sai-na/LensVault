@@ -27,6 +27,7 @@ class Scans extends Table {
   IntColumn get folderId =>
       integer().nullable().references(Folders, #id)();
   TextColumn get tags => text().nullable()();
+  IntColumn get pageOrder => integer().withDefault(const Constant(0))();
 }
 
 class Receipts extends Table {
@@ -81,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +117,11 @@ class AppDatabase extends _$AppDatabase {
               'ALTER TABLE folders ADD COLUMN is_vault BOOLEAN NOT NULL DEFAULT 0',
             );
             await _insertVaultFolder();
+          }
+          if (from < 7) {
+            await customStatement(
+              'ALTER TABLE scans ADD COLUMN page_order INTEGER NOT NULL DEFAULT 0',
+            );
           }
         },
       );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:share_plus/share_plus.dart';
@@ -21,6 +22,7 @@ class ProjectDetailScreen extends ConsumerStatefulWidget {
 class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Project? _project;
   bool _isLoading = true;
+  bool _isAddingPages = false;
 
   @override
   void initState() {
@@ -37,6 +39,108 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _addMorePages() async {
+    setState(() => _isAddingPages = true);
+
+    try {
+      final scannerService = ref.read(documentScannerServiceProvider);
+      final paths = await scannerService.scanDocument();
+
+      if (paths.isEmpty || !mounted) {
+        if (mounted) setState(() => _isAddingPages = false);
+        return;
+      }
+
+      final ocrService = ref.read(ocrServiceProvider);
+      final scanRepo = await ref.read(scanRepositoryProvider.future);
+      var nextOrder =
+          await scanRepo.getNextPageOrder(widget.projectId);
+
+      for (final path in paths) {
+        final result = await ocrService.processImage(path);
+        await scanRepo.saveScan(
+          result,
+          projectId: widget.projectId,
+          pageOrder: nextOrder++,
+        );
+      }
+
+      if (mounted) {
+        setState(() => _isAddingPages = false);
+        await _loadProject();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                  'Added ${paths.length} page${paths.length > 1 ? 's' : ''}'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAddingPages = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add pages: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteScan(ScanResult scan) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Page'),
+        content:
+            const Text('Delete this page? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final scanRepo = await ref.read(scanRepositoryProvider.future);
+      await scanRepo.deleteScan(int.parse(scan.id));
+      await _loadProject();
+    }
+  }
+
+  Future<void> _onReorder(int oldIndex, int newIndex) async {
+    final project = _project;
+    if (project == null) return;
+
+    if (newIndex > oldIndex) newIndex--;
+    final scans = List<ScanResult>.from(project.scans);
+    final item = scans.removeAt(oldIndex);
+    scans.insert(newIndex, item);
+
+    // Update UI immediately
+    setState(() {
+      _project = Project(
+        id: project.id,
+        name: project.name,
+        createdAt: project.createdAt,
+        scans: scans,
+      );
+    });
+
+    // Persist to database
+    final scanRepo = await ref.read(scanRepositoryProvider.future);
+    await scanRepo.reorderScans(
+      widget.projectId,
+      scans.map((s) => int.parse(s.id)).toList(),
+    );
   }
 
   Future<void> _deleteProject() async {
@@ -210,6 +314,18 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        key: const ValueKey('add_pages_fab'),
+        onPressed: _isAddingPages ? null : _addMorePages,
+        tooltip: 'Add more pages',
+        child: _isAddingPages
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.add_a_photo),
+      ),
       body: project.scans.isEmpty
           ? Center(
               child: Text(
@@ -219,21 +335,26 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 ),
               ),
             )
-          : GridView.builder(
+          : ReorderableListView.builder(
               padding: const EdgeInsets.all(12),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
               itemCount: project.scans.length,
+              onReorder: (oldIndex, newIndex) =>
+                  _onReorder(oldIndex, newIndex),
+              proxyDecorator: (child, index, animation) {
+                return Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(12),
+                  child: child,
+                );
+              },
               itemBuilder: (context, index) {
                 final scan = project.scans[index];
-                return _ScanThumbnailCard(
+                return _ScanListTile(
+                  key: ValueKey('scan_${scan.id}'),
                   scan: scan,
                   pageNumber: index + 1,
-                  onTap: () =>
-                      context.push('/results', extra: [scan]),
+                  onTap: () => context.push('/results', extra: [scan]),
+                  onDelete: () => _deleteScan(scan),
                 );
               },
             ),
@@ -241,15 +362,18 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   }
 }
 
-class _ScanThumbnailCard extends StatelessWidget {
+class _ScanListTile extends StatelessWidget {
   final ScanResult scan;
   final int pageNumber;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
-  const _ScanThumbnailCard({
+  const _ScanListTile({
+    super.key,
     required this.scan,
     required this.pageNumber,
     required this.onTap,
+    required this.onDelete,
   });
 
   @override
@@ -258,24 +382,51 @@ class _ScanThumbnailCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Expanded(
+            SizedBox(
+              width: 80,
+              height: 80,
               child: EncryptedImage(
                 imagePath: scan.imagePath,
-                width: double.infinity,
+                width: 80,
+                height: 80,
                 fit: BoxFit.cover,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Text(
-                'Page $pageNumber',
-                style: theme.textTheme.labelMedium,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Page $pageNumber',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  if (scan.extractedText.isNotEmpty)
+                    Text(
+                      scan.extractedText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
+            ),
+            // Drag handle
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Icon(Icons.drag_handle),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: onDelete,
+              tooltip: 'Delete page',
             ),
           ],
         ),

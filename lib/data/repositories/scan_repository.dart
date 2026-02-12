@@ -12,7 +12,8 @@ class ScanRepository {
   ScanRepository(this._db, {ImageEncryptionService? encryptionService})
       : _encryptionService = encryptionService;
 
-  Future<int> saveScan(ScanResult result, {int? projectId}) async {
+  Future<int> saveScan(ScanResult result,
+      {int? projectId, int? pageOrder}) async {
     var imagePath = result.imagePath;
 
     // Encrypt image if encryption service is available and file isn't already encrypted
@@ -34,6 +35,7 @@ class ScanRepository {
                 ? Value(projectId)
                 : const Value.absent(),
             tags: const Value.absent(),
+            pageOrder: Value(pageOrder ?? 0),
           ),
         );
   }
@@ -62,9 +64,32 @@ class ScanRepository {
   Future<List<ScanResult>> getScansByProject(int projectId) async {
     final rows = await (_db.select(_db.scans)
           ..where((t) => t.projectId.equals(projectId))
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.pageOrder),
+            (t) => OrderingTerm.asc(t.createdAt),
+          ]))
         .get();
     return rows.map(_toScanResult).toList();
+  }
+
+  Future<void> reorderScans(int projectId, List<int> scanIds) async {
+    await _db.transaction(() async {
+      for (int i = 0; i < scanIds.length; i++) {
+        await (_db.update(_db.scans)
+              ..where((t) => t.id.equals(scanIds[i])))
+            .write(ScansCompanion(pageOrder: Value(i)));
+      }
+    });
+  }
+
+  Future<int> getNextPageOrder(int projectId) async {
+    final rows = await (_db.select(_db.scans)
+          ..where((t) => t.projectId.equals(projectId))
+          ..orderBy([(t) => OrderingTerm.desc(t.pageOrder)])
+          ..limit(1))
+        .get();
+    if (rows.isEmpty) return 0;
+    return rows.first.pageOrder + 1;
   }
 
   Future<ScanResult?> getScanById(int id) async {

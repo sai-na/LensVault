@@ -192,7 +192,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         createdAt: result.createdAt,
         scanType: result.scanType,
       );
-      await scanRepo.saveScan(updatedResult, projectId: projectId);
+      await scanRepo.saveScan(updatedResult, projectId: projectId, pageOrder: i);
     }
 
     if (!mounted) return;
