@@ -508,7 +508,7 @@
       "id": 13,
       "title": "Folders & Tags System",
       "description": "Implement folder management and custom tagging system for organizing scans.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         7
       ],
@@ -560,7 +560,7 @@
       "id": 14,
       "title": "Full-Text Search",
       "description": "Implement search across all scanned text in history using Drift with SQLite FTS5 full-text search.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         7
       ],
@@ -592,7 +592,7 @@
       "id": 15,
       "title": "Offline Translation",
       "description": "Implement on-device translation using ML Kit with downloadable language packs for 50+ language pairs.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5
       ],

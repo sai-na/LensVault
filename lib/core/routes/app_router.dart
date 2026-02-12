@@ -13,6 +13,7 @@ import 'package:lens_vault/presentation/screens/qr_generator_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
 import 'package:lens_vault/presentation/screens/search_screen.dart';
+import 'package:lens_vault/presentation/screens/translate_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
 final appRouter = GoRouter(
@@ -89,6 +90,13 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final id = int.parse(state.pathParameters['id']!);
         return FolderDetailScreen(folderId: id);
+      },
+    ),
+    GoRoute(
+      path: '/translate',
+      builder: (context, state) {
+        final initialText = state.extra as String?;
+        return TranslateScreen(initialText: initialText);
       },
     ),
   ],

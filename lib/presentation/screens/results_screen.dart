@@ -336,7 +336,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_looksLikeReceipt || _looksLikeBusinessCard)
+            if (_looksLikeReceipt ||
+                _looksLikeBusinessCard ||
+                _combinedText.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Wrap(
@@ -378,6 +380,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                             scanType: ScanType.card,
                           );
                           context.push('/business-card', extra: updated);
+                        },
+                      ),
+                    if (_combinedText.isNotEmpty)
+                      ActionChip(
+                        key: const ValueKey('translate_chip'),
+                        avatar: const Icon(Icons.translate, size: 18),
+                        label: const Text('Translate'),
+                        onPressed: () {
+                          context.push(
+                            '/translate',
+                            extra: _textControllers[_currentTab].text,
+                          );
                         },
                       ),
                   ],
