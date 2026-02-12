@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
+import 'package:lens_vault/services/receipt_parser.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
@@ -59,6 +60,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
 
   String get _combinedText =>
       _textControllers.map((c) => c.text).join('\n\n');
+
+  bool get _looksLikeReceipt =>
+      ReceiptParser.looksLikeReceipt(_textControllers[_currentTab].text);
 
   int get _totalWords {
     final text = _combinedText.trim();
@@ -253,13 +257,39 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
               isSplitView: _isSplitView,
             ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          '$_totalWords words extracted',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_looksLikeReceipt)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ActionChip(
+                  key: const ValueKey('parse_receipt_chip'),
+                  avatar: const Icon(Icons.receipt_long, size: 18),
+                  label: const Text('Parse as Receipt'),
+                  onPressed: () {
+                    final result = widget.results[_currentTab];
+                    final updated = ScanResult(
+                      id: result.id,
+                      imagePath: result.imagePath,
+                      extractedText: _textControllers[_currentTab].text,
+                      textBlocks: result.textBlocks,
+                      createdAt: result.createdAt,
+                      scanType: ScanType.receipt,
+                    );
+                    context.push('/receipt', extra: updated);
+                  },
+                ),
+              ),
+            Text(
+              '$_totalWords words extracted',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );

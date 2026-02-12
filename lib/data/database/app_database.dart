@@ -27,12 +27,32 @@ class Scans extends Table {
   TextColumn get tags => text().nullable()();
 }
 
-@DriftDatabase(tables: [Projects, Scans])
+class Receipts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get scanId => integer().references(Scans, #id)();
+  TextColumn get storeName => text().withDefault(const Constant(''))();
+  DateTimeColumn get receiptDate => dateTime().nullable()();
+  RealColumn get subtotal => real().nullable()();
+  RealColumn get tax => real().nullable()();
+  RealColumn get total => real().nullable()();
+  TextColumn get category =>
+      text().withDefault(const Constant('other'))();
+}
+
+class ReceiptItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get receiptId => integer().references(Receipts, #id)();
+  TextColumn get itemName => text()();
+  RealColumn get itemPrice => real()();
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+}
+
+@DriftDatabase(tables: [Projects, Scans, Receipts, ReceiptItems])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,10 +60,13 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.createTable(projects);
-            // Rename folderId to projectId
             await customStatement(
               'ALTER TABLE scans RENAME COLUMN folder_id TO project_id',
             );
+          }
+          if (from < 3) {
+            await m.createTable(receipts);
+            await m.createTable(receiptItems);
           }
         },
       );
