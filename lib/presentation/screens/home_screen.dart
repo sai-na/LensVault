@@ -55,6 +55,14 @@ class HomeScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           FloatingActionButton.small(
+            key: const ValueKey('handwriting_fab'),
+            heroTag: 'handwriting',
+            onPressed: () => context.push('/handwriting'),
+            tooltip: 'Handwriting',
+            child: const Icon(Icons.draw),
+          ),
+          const SizedBox(height: 8),
+          FloatingActionButton.small(
             key: const ValueKey('qr_generate_fab'),
             heroTag: 'qr_generate',
             onPressed: () => context.push('/qr-generator'),

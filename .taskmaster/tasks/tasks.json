@@ -634,7 +634,7 @@
       "id": 16,
       "title": "Handwriting Recognition",
       "description": "Integrate ML Kit digital ink recognition for converting handwritten notes to digital text.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5
       ],
