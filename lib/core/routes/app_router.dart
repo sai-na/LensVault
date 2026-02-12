@@ -5,9 +5,12 @@ import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
 import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
+import 'package:lens_vault/presentation/screens/barcode_result_screen.dart';
 import 'package:lens_vault/presentation/screens/business_card_view_screen.dart';
+import 'package:lens_vault/presentation/screens/qr_generator_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
+import 'package:lens_vault/services/barcode_service.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -58,6 +61,17 @@ final appRouter = GoRouter(
         final scanResult = state.extra as ScanResult;
         return BusinessCardViewScreen(scanResult: scanResult);
       },
+    ),
+    GoRoute(
+      path: '/barcode-result',
+      builder: (context, state) {
+        final result = state.extra as BarcodeResult;
+        return BarcodeResultScreen(result: result);
+      },
+    ),
+    GoRoute(
+      path: '/qr-generator',
+      builder: (context, state) => const QrGeneratorScreen(),
     ),
   ],
 );

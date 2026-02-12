@@ -44,10 +44,34 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _startScan(context, ref),
-        icon: const Icon(Icons.camera_alt),
-        label: const Text('Scan'),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            key: const ValueKey('qr_generate_fab'),
+            heroTag: 'qr_generate',
+            onPressed: () => context.push('/qr-generator'),
+            tooltip: 'Generate QR',
+            child: const Icon(Icons.qr_code),
+          ),
+          const SizedBox(height: 8),
+          FloatingActionButton.small(
+            key: const ValueKey('barcode_scan_fab'),
+            heroTag: 'barcode_scan',
+            onPressed: () => _startBarcodeScan(context, ref),
+            tooltip: 'Scan QR/Barcode',
+            child: const Icon(Icons.qr_code_scanner),
+          ),
+          const SizedBox(height: 8),
+          FloatingActionButton.extended(
+            key: const ValueKey('scan_fab'),
+            heroTag: 'doc_scan',
+            onPressed: () => _startScan(context, ref),
+            icon: const Icon(Icons.camera_alt),
+            label: const Text('Scan'),
+          ),
+        ],
       ),
     );
   }
@@ -59,5 +83,29 @@ class HomeScreen extends ConsumerWidget {
     if (images.isNotEmpty && context.mounted) {
       context.push('/preview', extra: images);
     }
+  }
+
+  Future<void> _startBarcodeScan(BuildContext context, WidgetRef ref) async {
+    final scanner = ref.read(documentScannerServiceProvider);
+    final images = await scanner.scanDocument();
+
+    if (images.isEmpty || !context.mounted) return;
+
+    final barcodeService = ref.read(barcodeServiceProvider);
+    final results = await barcodeService.scanImage(images.first);
+
+    if (!context.mounted) return;
+
+    if (results.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No barcode or QR code detected'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    context.push('/barcode-result', extra: results.first);
   }
 }
