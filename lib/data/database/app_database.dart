@@ -24,6 +24,8 @@ class Scans extends Table {
   DateTimeColumn get createdAt => dateTime()();
   IntColumn get projectId =>
       integer().nullable().references(Projects, #id)();
+  IntColumn get folderId =>
+      integer().nullable().references(Folders, #id)();
   TextColumn get tags => text().nullable()();
 }
 
@@ -47,6 +49,18 @@ class ReceiptItems extends Table {
   IntColumn get quantity => integer().withDefault(const Constant(1))();
 }
 
+class Folders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get iconCodePoint =>
+      integer().withDefault(const Constant(0xe2c7))(); // Icons.folder
+  IntColumn get colorValue =>
+      integer().withDefault(const Constant(0xFF6750A4))();
+  BoolColumn get isDefault =>
+      boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
 class Contacts extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get scanId => integer().references(Scans, #id)();
@@ -59,16 +73,21 @@ class Contacts extends Table {
   TextColumn get address => text().nullable()();
 }
 
-@DriftDatabase(tables: [Projects, Scans, Receipts, ReceiptItems, Contacts])
+@DriftDatabase(
+    tables: [Projects, Scans, Receipts, ReceiptItems, Contacts, Folders])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
+        onCreate: (m) async {
+          await m.createAll();
+          // Insert default folders
+          await _insertDefaultFolders();
+        },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.createTable(projects);
@@ -83,8 +102,34 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(contacts);
           }
+          if (from < 5) {
+            await m.createTable(folders);
+            await customStatement(
+              'ALTER TABLE scans ADD COLUMN folder_id INTEGER REFERENCES folders(id)',
+            );
+            await _insertDefaultFolders();
+          }
         },
       );
+
+  Future<void> _insertDefaultFolders() async {
+    final now = DateTime.now();
+    final defaults = [
+      ('All Scans', 0xe873, 0xFF6750A4), // Icons.select_all
+      ('Documents', 0xe24d, 0xFF1E88E5), // Icons.description
+      ('Receipts', 0xf575, 0xFF43A047), // Icons.receipt_long
+      ('Cards', 0xef38, 0xFFFB8C00), // Icons.contact_page
+    ];
+    for (final (name, icon, color) in defaults) {
+      await into(folders).insert(FoldersCompanion.insert(
+        name: name,
+        iconCodePoint: Value(icon),
+        colorValue: Value(color),
+        isDefault: const Value(true),
+        createdAt: now,
+      ));
+    }
+  }
 
   static Future<AppDatabase> create(String encryptionKey) async {
     return AppDatabase(await _openConnection(encryptionKey));

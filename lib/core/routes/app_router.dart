@@ -1,12 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/presentation/screens/barcode_result_screen.dart';
+import 'package:lens_vault/presentation/screens/business_card_view_screen.dart';
 import 'package:lens_vault/presentation/screens/camera_screen.dart';
+import 'package:lens_vault/presentation/screens/folder_detail_screen.dart';
+import 'package:lens_vault/presentation/screens/folders_screen.dart';
 import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
 import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
-import 'package:lens_vault/presentation/screens/barcode_result_screen.dart';
-import 'package:lens_vault/presentation/screens/business_card_view_screen.dart';
 import 'package:lens_vault/presentation/screens/qr_generator_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
@@ -72,6 +74,17 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/qr-generator',
       builder: (context, state) => const QrGeneratorScreen(),
+    ),
+    GoRoute(
+      path: '/folders',
+      builder: (context, state) => const FoldersScreen(),
+    ),
+    GoRoute(
+      path: '/folder/:id',
+      builder: (context, state) {
+        final id = int.parse(state.pathParameters['id']!);
+        return FolderDetailScreen(folderId: id);
+      },
     ),
   ],
 );

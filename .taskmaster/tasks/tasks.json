@@ -349,7 +349,7 @@
       "id": 9,
       "title": "Receipt Scanner",
       "description": "Parse receipt images to extract store name, line items with prices, total amount, date, and category using OCR text analysis.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5,
         7
@@ -392,7 +392,7 @@
       "id": 10,
       "title": "Business Card Scanner",
       "description": "Extract contact information (name, phone, email, company) from business card images and allow saving to phone contacts.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5,
         7
@@ -435,7 +435,7 @@
       "id": 11,
       "title": "QR/Barcode Scanner",
       "description": "Implement QR code and barcode scanning using ML Kit, plus a QR code generator for creating codes offline.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         2
       ],
@@ -475,7 +475,7 @@
       "id": 12,
       "title": "PDF Export",
       "description": "Export scanned documents as searchable PDFs with embedded OCR text layer.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5,
         7

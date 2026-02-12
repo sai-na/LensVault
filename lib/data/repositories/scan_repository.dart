@@ -85,6 +85,71 @@ class ScanRepository {
     return rows.map(_toScanResult).toList();
   }
 
+  Future<List<ScanResult>> getScansByFolder(int folderId) async {
+    final rows = await (_db.select(_db.scans)
+          ..where((t) => t.folderId.equals(folderId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    return rows.map(_toScanResult).toList();
+  }
+
+  Future<List<ScanResult>> getScansByTag(String tag) async {
+    final rows = await (_db.select(_db.scans)
+          ..where((t) => t.tags.like('%$tag%'))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    // Filter more precisely to avoid partial matches
+    return rows
+        .where((r) => _getTags(r.tags).contains(tag))
+        .map(_toScanResult)
+        .toList();
+  }
+
+  Future<void> addTag(int scanId, String tag) async {
+    final scan = await (_db.select(_db.scans)
+          ..where((t) => t.id.equals(scanId)))
+        .getSingleOrNull();
+    if (scan == null) return;
+
+    final existing = _getTags(scan.tags);
+    if (existing.contains(tag)) return;
+    existing.add(tag);
+
+    await (_db.update(_db.scans)..where((t) => t.id.equals(scanId)))
+        .write(ScansCompanion(tags: Value(existing.join(','))));
+  }
+
+  Future<void> removeTag(int scanId, String tag) async {
+    final scan = await (_db.select(_db.scans)
+          ..where((t) => t.id.equals(scanId)))
+        .getSingleOrNull();
+    if (scan == null) return;
+
+    final existing = _getTags(scan.tags);
+    existing.remove(tag);
+
+    await (_db.update(_db.scans)..where((t) => t.id.equals(scanId))).write(
+      ScansCompanion(
+          tags: Value(existing.isEmpty ? null : existing.join(','))),
+    );
+  }
+
+  Future<Set<String>> getAllTags() async {
+    final rows = await (_db.select(_db.scans)
+          ..where((t) => t.tags.isNotNull()))
+        .get();
+    final tags = <String>{};
+    for (final row in rows) {
+      tags.addAll(_getTags(row.tags));
+    }
+    return tags;
+  }
+
+  List<String> _getTags(String? tagsStr) {
+    if (tagsStr == null || tagsStr.isEmpty) return [];
+    return tagsStr.split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+  }
+
   ScanResult _toScanResult(Scan row) {
     return ScanResult(
       id: row.id.toString(),

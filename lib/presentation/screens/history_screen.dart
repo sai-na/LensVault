@@ -16,6 +16,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _isGridView = true;
+  String? _selectedTag;
 
   Future<void> _startScan() async {
     final scanner = ref.read(documentScannerServiceProvider);
@@ -55,12 +56,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final projectsAsync = ref.watch(allProjectsProvider);
+    final tagsAsync = ref.watch(allTagsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Projects'),
         actions: [
+          IconButton(
+            key: const ValueKey('folders_button'),
+            icon: const Icon(Icons.folder),
+            tooltip: 'Folders',
+            onPressed: () => context.push('/folders'),
+          ),
           IconButton(
             key: const ValueKey('view_toggle'),
             icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
@@ -69,20 +77,68 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ],
       ),
-      body: projectsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Text('Error loading projects: $error'),
-        ),
-        data: (projects) {
-          if (projects.isEmpty) {
-            return _buildEmptyState(theme);
-          }
-          if (_isGridView) {
-            return _buildGridView(projects, theme);
-          }
-          return _buildListView(projects, theme);
-        },
+      body: Column(
+        children: [
+          // Tag filter chips
+          tagsAsync.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (tags) {
+              if (tags.isEmpty) return const SizedBox.shrink();
+              return SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        key: const ValueKey('tag_all'),
+                        label: const Text('All'),
+                        selected: _selectedTag == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedTag = null),
+                      ),
+                    ),
+                    ...tags.map(
+                      (tag) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(tag),
+                          selected: _selectedTag == tag,
+                          onSelected: (_) => setState(
+                            () => _selectedTag =
+                                _selectedTag == tag ? null : tag,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          // Projects list
+          Expanded(
+            child: projectsAsync.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: Text('Error loading projects: $error'),
+              ),
+              data: (projects) {
+                if (projects.isEmpty) {
+                  return _buildEmptyState(theme);
+                }
+                if (_isGridView) {
+                  return _buildGridView(projects, theme);
+                }
+                return _buildListView(projects, theme);
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         key: const ValueKey('scan_fab'),

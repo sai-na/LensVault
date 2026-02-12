@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/data/database/app_database.dart'
-    hide Contact, Project, Receipt, ReceiptItem;
+    hide Contact, Folder, Project, Receipt, ReceiptItem;
 import 'package:lens_vault/data/repositories/contact_repository.dart';
+import 'package:lens_vault/data/repositories/folder_repository.dart';
 import 'package:lens_vault/data/repositories/project_repository.dart';
 import 'package:lens_vault/data/repositories/receipt_repository.dart';
 import 'package:lens_vault/data/repositories/scan_repository.dart';
+import 'package:lens_vault/domain/entities/folder.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/services/export_service.dart';
@@ -57,6 +59,24 @@ final contactRepositoryProvider =
     FutureProvider<ContactRepository>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
   return ContactRepository(db);
+});
+
+final folderRepositoryProvider =
+    FutureProvider<FolderRepository>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  return FolderRepository(db);
+});
+
+final allFoldersProvider = StreamProvider<List<Folder>>((ref) async* {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final repo = FolderRepository(db);
+  yield* repo.watchAllFolders();
+});
+
+final allTagsProvider = FutureProvider<Set<String>>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final repo = ScanRepository(db);
+  return repo.getAllTags();
 });
 
 final exportServiceProvider = Provider<ExportService>(
