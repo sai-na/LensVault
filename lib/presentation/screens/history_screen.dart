@@ -64,6 +64,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         title: const Text('Projects'),
         actions: [
           IconButton(
+            key: const ValueKey('search_button'),
+            icon: const Icon(Icons.search),
+            tooltip: 'Search',
+            onPressed: () => context.push('/search'),
+          ),
+          IconButton(
             key: const ValueKey('folders_button'),
             icon: const Icon(Icons.folder),
             tooltip: 'Folders',

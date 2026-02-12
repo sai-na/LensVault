@@ -77,9 +77,16 @@ class ScanRepository {
         .go();
   }
 
+  /// Search scans by extracted text, tags, and scan type.
   Future<List<ScanResult>> searchScans(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return [];
+
     final rows = await (_db.select(_db.scans)
-          ..where((t) => t.extractedText.like('%$query%'))
+          ..where((t) =>
+              t.extractedText.like('%$q%') |
+              t.tags.like('%$q%') |
+              t.scanType.like('%$q%'))
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
         .get();
     return rows.map(_toScanResult).toList();

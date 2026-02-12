@@ -12,6 +12,7 @@ import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
 import 'package:lens_vault/presentation/screens/qr_generator_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
+import 'package:lens_vault/presentation/screens/search_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
 final appRouter = GoRouter(
@@ -74,6 +75,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/qr-generator',
       builder: (context, state) => const QrGeneratorScreen(),
+    ),
+    GoRoute(
+      path: '/search',
+      builder: (context, state) => const SearchScreen(),
     ),
     GoRoute(
       path: '/folders',
