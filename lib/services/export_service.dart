@@ -1,28 +1,26 @@
 import 'dart:io';
 
 import 'package:lens_vault/domain/entities/project.dart';
+import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-enum PdfExportMode { imagesOnly, textOnly, both }
+enum PdfExportMode { imagesOnly, textOnly, both, searchable }
 
 class ExportService {
+  /// Export a Project as PDF (existing functionality).
   Future<String> exportAsPdf(Project project, PdfExportMode mode) async {
-    final pdf = pw.Document();
+    final pdf = pw.Document(
+      author: 'LensVault',
+      title: project.name,
+      creator: 'LensVault',
+    );
 
     for (final scan in project.scans) {
-      switch (mode) {
-        case PdfExportMode.imagesOnly:
-          _addImagePage(pdf, scan.imagePath);
-        case PdfExportMode.textOnly:
-          _addTextPage(pdf, scan.extractedText);
-        case PdfExportMode.both:
-          _addCombinedPage(pdf, scan.imagePath, scan.extractedText);
-      }
+      _addPage(pdf, scan, mode);
     }
 
-    // If no scans, add empty page
     if (project.scans.isEmpty) {
       pdf.addPage(pw.Page(
         build: (context) => pw.Center(
@@ -39,6 +37,40 @@ class ExportService {
     return file.path;
   }
 
+  /// Export a list of ScanResults directly as PDF.
+  Future<String> exportScanResultsAsPdf(
+    List<ScanResult> results, {
+    PdfExportMode mode = PdfExportMode.searchable,
+    String? fileName,
+  }) async {
+    final pdf = pw.Document(
+      author: 'LensVault',
+      title: fileName ?? 'Scan Export',
+      creator: 'LensVault',
+    );
+
+    for (final scan in results) {
+      _addPage(pdf, scan, mode);
+    }
+
+    if (results.isEmpty) {
+      pdf.addPage(pw.Page(
+        build: (context) => pw.Center(
+          child: pw.Text('No scans to export'),
+        ),
+      ));
+    }
+
+    final dir = await getTemporaryDirectory();
+    final name = (fileName ?? 'scan_${DateTime.now().millisecondsSinceEpoch}')
+        .replaceAll(RegExp(r'[^\w\s-]'), '')
+        .trim();
+    final file = File('${dir.path}/$name.pdf');
+    await file.writeAsBytes(await pdf.save());
+    return file.path;
+  }
+
+  /// Export project as plain text.
   Future<String> exportAsTxt(Project project) async {
     final buffer = StringBuffer();
     buffer.writeln('Project: ${project.name}');
@@ -60,6 +92,121 @@ class ExportService {
     final file = File('${dir.path}/$sanitizedName.txt');
     await file.writeAsString(buffer.toString());
     return file.path;
+  }
+
+  void _addPage(pw.Document pdf, ScanResult scan, PdfExportMode mode) {
+    switch (mode) {
+      case PdfExportMode.imagesOnly:
+        _addImagePage(pdf, scan.imagePath);
+      case PdfExportMode.textOnly:
+        _addTextPage(pdf, scan.extractedText);
+      case PdfExportMode.both:
+        _addCombinedPage(pdf, scan.imagePath, scan.extractedText);
+      case PdfExportMode.searchable:
+        _addSearchablePage(pdf, scan);
+    }
+  }
+
+  /// Creates a searchable PDF page with the image as background
+  /// and an invisible text layer overlaid for search/copy.
+  void _addSearchablePage(pw.Document pdf, ScanResult scan) {
+    final file = File(scan.imagePath);
+    if (!file.existsSync()) {
+      // Fallback to text-only if image missing
+      _addTextPage(pdf, scan.extractedText);
+      return;
+    }
+
+    final imageBytes = file.readAsBytesSync();
+    final image = pw.MemoryImage(imageBytes);
+
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: pw.EdgeInsets.zero,
+      build: (context) {
+        final pageWidth = context.page.pageFormat.availableWidth;
+        final pageHeight = context.page.pageFormat.availableHeight;
+
+        // Build the searchable text layer with positioned invisible text
+        final textWidgets = <pw.Widget>[];
+
+        if (scan.textBlocks.isNotEmpty) {
+          for (final block in scan.textBlocks) {
+            // Text blocks have coordinates relative to image dimensions
+            // Position them proportionally on the page
+            textWidgets.add(
+              pw.Positioned(
+                left: block.left * pageWidth,
+                top: block.top * pageHeight,
+                child: pw.SizedBox(
+                  width: block.width * pageWidth,
+                  height: block.height * pageHeight,
+                  child: pw.Text(
+                    block.text,
+                    style: pw.TextStyle(
+                      fontSize: _estimateFontSize(
+                        block.height * pageHeight,
+                        block.text,
+                      ),
+                      color: PdfColor(0, 0, 0, 0), // Invisible text
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+        }
+
+        return pw.Stack(
+          children: [
+            // Image layer (visual)
+            pw.Center(
+              child: pw.Image(image, fit: pw.BoxFit.contain),
+            ),
+            // Invisible text layer (searchable)
+            if (textWidgets.isNotEmpty)
+              pw.Positioned.fill(
+                child: pw.Stack(children: textWidgets),
+              ),
+          ],
+        );
+      },
+    ));
+
+    // If there are no positioned text blocks but we have extracted text,
+    // add it as a hidden text at the bottom for searchability
+    if (scan.textBlocks.isEmpty && scan.extractedText.isNotEmpty) {
+      // Re-add the page with text appended at the end (invisible)
+      // Actually, we already added the page above, so add a metadata page
+      pdf.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(40),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              'OCR Text',
+              style: pw.TextStyle(
+                fontSize: 14,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 8),
+            pw.Paragraph(
+              text: scan.extractedText,
+              style: const pw.TextStyle(fontSize: 11),
+            ),
+          ],
+        ),
+      ));
+    }
+  }
+
+  double _estimateFontSize(double blockHeight, String text) {
+    final lineCount = text.split('\n').length;
+    final sizePerLine = blockHeight / lineCount;
+    // Approximate: font size is roughly 70% of line height
+    return (sizePerLine * 0.7).clamp(4.0, 24.0);
   }
 
   void _addImagePage(pw.Document pdf, String imagePath) {

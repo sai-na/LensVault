@@ -7,6 +7,7 @@ import 'package:lens_vault/data/repositories/receipt_repository.dart';
 import 'package:lens_vault/data/repositories/scan_repository.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
 
 final keyManagementServiceProvider = Provider<KeyManagementService>(
@@ -57,3 +58,7 @@ final contactRepositoryProvider =
   final db = await ref.watch(appDatabaseProvider.future);
   return ContactRepository(db);
 });
+
+final exportServiceProvider = Provider<ExportService>(
+  (ref) => ExportService(),
+);

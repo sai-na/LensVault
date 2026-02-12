@@ -8,6 +8,7 @@ import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/services/business_card_parser.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
+import 'package:lens_vault/services/export_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
@@ -100,6 +101,40 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         files: [file],
       ),
     );
+  }
+
+  Future<void> _exportAsPdf(PdfExportMode mode) async {
+    final exportService = ref.read(exportServiceProvider);
+
+    // Build ScanResults with potentially edited text
+    final results = <ScanResult>[];
+    for (var i = 0; i < widget.results.length; i++) {
+      final r = widget.results[i];
+      results.add(ScanResult(
+        id: r.id,
+        imagePath: r.imagePath,
+        extractedText: _textControllers[i].text,
+        textBlocks: r.textBlocks,
+        createdAt: r.createdAt,
+        scanType: r.scanType,
+      ));
+    }
+
+    try {
+      final path = await exportService.exportScanResultsAsPdf(
+        results,
+        mode: mode,
+      );
+      if (!mounted) return;
+
+      final file = XFile(path);
+      await SharePlus.instance.share(ShareParams(files: [file]));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $e')),
+      );
+    }
   }
 
   Future<void> _saveAsProject() async {
@@ -211,14 +246,49 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             key: const ValueKey('share_menu'),
             icon: const Icon(Icons.share),
             onSelected: (value) {
-              if (value == 'text') _shareText();
-              if (value == 'image') _shareWithImage();
+              switch (value) {
+                case 'text':
+                  _shareText();
+                case 'image':
+                  _shareWithImage();
+                case 'pdf_searchable':
+                  _exportAsPdf(PdfExportMode.searchable);
+                case 'pdf_image':
+                  _exportAsPdf(PdfExportMode.imagesOnly);
+                case 'pdf_text':
+                  _exportAsPdf(PdfExportMode.textOnly);
+              }
             },
             itemBuilder: (context) => [
               const PopupMenuItem(
-                value: 'text',
+                value: 'pdf_searchable',
+                child: ListTile(
+                  leading: Icon(Icons.picture_as_pdf),
+                  title: Text('Export searchable PDF'),
+                  dense: true,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'pdf_image',
+                child: ListTile(
+                  leading: Icon(Icons.image),
+                  title: Text('Export PDF (images only)'),
+                  dense: true,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'pdf_text',
                 child: ListTile(
                   leading: Icon(Icons.text_snippet),
+                  title: Text('Export PDF (text only)'),
+                  dense: true,
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'text',
+                child: ListTile(
+                  leading: Icon(Icons.content_copy),
                   title: Text('Share text'),
                   dense: true,
                 ),
@@ -226,7 +296,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
               const PopupMenuItem(
                 value: 'image',
                 child: ListTile(
-                  leading: Icon(Icons.image),
+                  leading: Icon(Icons.photo),
                   title: Text('Share with image'),
                   dense: true,
                 ),
