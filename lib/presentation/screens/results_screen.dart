@@ -23,10 +23,10 @@ class ResultsScreen extends ConsumerStatefulWidget {
   ConsumerState<ResultsScreen> createState() => _ResultsScreenState();
 }
 
-class _ResultsScreenState extends ConsumerState<ResultsScreen>
-    with SingleTickerProviderStateMixin {
+class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   bool _isSaved = false;
-  TabController? _tabController;
+  late PageController _pageController;
+  late ScrollController _thumbnailScrollController;
   late List<TextEditingController> _textControllers;
   int _currentTab = 0;
   bool _isSplitView = false;
@@ -34,33 +34,150 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   @override
   void initState() {
     super.initState();
-    if (widget.results.length > 1) {
-      _tabController = TabController(
-        length: widget.results.length,
-        vsync: this,
-      );
-      _tabController!.addListener(_onTabChanged);
-    }
+    _pageController = PageController();
+    _thumbnailScrollController = ScrollController();
     _textControllers = widget.results
         .map((r) => TextEditingController(text: r.extractedText))
         .toList();
   }
 
-  void _onTabChanged() {
-    if (!mounted) return;
-    if (!_tabController!.indexIsChanging) {
-      setState(() => _currentTab = _tabController!.index);
-    }
-  }
-
   @override
   void dispose() {
-    _tabController?.removeListener(_onTabChanged);
-    _tabController?.dispose();
+    _pageController.dispose();
+    _thumbnailScrollController.dispose();
     for (final c in _textControllers) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _currentTab = index);
+    _scrollThumbnailToIndex(index);
+  }
+
+  void _scrollThumbnailToIndex(int index) {
+    const itemWidth = 56.0; // 48 width + 8 margin
+    final screenWidth = MediaQuery.of(context).size.width;
+    final targetOffset =
+        (index * itemWidth) - (screenWidth / 2) + (itemWidth / 2);
+    final maxScroll = _thumbnailScrollController.position.maxScrollExtent;
+    final clampedOffset = targetOffset.clamp(0.0, maxScroll);
+    _thumbnailScrollController.animateTo(
+      clampedOffset,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _jumpToPage(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void _showPageGrid() {
+    final theme = Theme.of(context);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        maxChildSize: 0.8,
+        minChildSize: 0.3,
+        expand: false,
+        builder: (context, scrollController) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  Text('Go to Page',
+                      style: theme.textTheme.titleMedium),
+                  const Spacer(),
+                  Text('${widget.results.length} pages',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )),
+                ],
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                controller: scrollController,
+                padding: const EdgeInsets.all(12),
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 0.75,
+                ),
+                itemCount: widget.results.length,
+                itemBuilder: (context, i) {
+                  final isActive = i == _currentTab;
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                      _jumpToPage(i);
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: isActive
+                            ? Border.all(
+                                color: theme.colorScheme.primary,
+                                width: 2.5)
+                            : Border.all(
+                                color: theme.colorScheme.outlineVariant),
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: EncryptedImage(
+                              imagePath: widget.results[i].imagePath,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? theme.colorScheme.primary
+                                    : Colors.black54,
+                                borderRadius: const BorderRadius.only(
+                                  bottomLeft: Radius.circular(6),
+                                  bottomRight: Radius.circular(6),
+                                ),
+                              ),
+                              child: Text(
+                                '${i + 1}',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelSmall
+                                    ?.copyWith(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   String get _combinedText =>
@@ -261,7 +378,22 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
           icon: const Icon(Icons.close),
           onPressed: () => context.go('/'),
         ),
-        title: const Text('Scan Results'),
+        title: hasMultiplePages
+            ? GestureDetector(
+                onTap: _showPageGrid,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                        'Page ${_currentTab + 1} of ${widget.results.length}'),
+                    const SizedBox(width: 4),
+                    Icon(Icons.grid_view,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ],
+                ),
+              )
+            : const Text('Scan Results'),
         actions: [
           IconButton(
             key: const ValueKey('save_button'),
@@ -344,26 +476,16 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             ],
           ),
         ],
-        bottom: hasMultiplePages
-            ? TabBar(
-                controller: _tabController,
-                tabs: List.generate(
-                  widget.results.length,
-                  (i) => Tab(text: 'Page ${i + 1}'),
-                ),
-              )
-            : null,
       ),
       body: hasMultiplePages
-          ? TabBarView(
-              controller: _tabController,
-              children: List.generate(
-                widget.results.length,
-                (i) => _ResultPageView(
-                  result: widget.results[i],
-                  textController: _textControllers[i],
-                  isSplitView: _isSplitView,
-                ),
+          ? PageView.builder(
+              controller: _pageController,
+              itemCount: widget.results.length,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (context, i) => _ResultPageView(
+                result: widget.results[i],
+                textController: _textControllers[i],
+                isSplitView: _isSplitView,
               ),
             )
           : _ResultPageView(
@@ -372,10 +494,48 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
               isSplitView: _isSplitView,
             ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Thumbnail strip for multi-page
+            if (hasMultiplePages)
+              Container(
+                height: 64,
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListView.builder(
+                  controller: _thumbnailScrollController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: widget.results.length,
+                  itemBuilder: (context, i) {
+                    final isActive = i == _currentTab;
+                    return GestureDetector(
+                      onTap: () => _jumpToPage(i),
+                      child: Container(
+                        width: 48,
+                        margin: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: isActive
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outlineVariant,
+                            width: isActive ? 2.5 : 1,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: EncryptedImage(
+                            imagePath: widget.results[i].imagePath,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             if (_looksLikeReceipt ||
                 _looksLikeBusinessCard ||
                 _looksLikeTable ||

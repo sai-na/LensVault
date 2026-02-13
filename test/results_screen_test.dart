@@ -78,8 +78,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Page 1'), findsOneWidget);
-      expect(find.text('Page 2'), findsOneWidget);
+      expect(find.text('Page 1 of 2'), findsOneWidget);
       expect(find.text('6 words extracted'), findsOneWidget);
     });
 
