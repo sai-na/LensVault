@@ -8,7 +8,9 @@ import 'package:lens_vault/services/business_card_parser.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/table_detector.dart';
+import 'package:lens_vault/presentation/providers/premium_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/widgets/premium_gate.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
@@ -144,6 +146,17 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   }
 
   Future<void> _saveAsProject() async {
+    // Check scan limit for free users
+    final limiter = ref.read(usageLimiterProvider);
+    final isPremium = ref.read(isPremiumProvider);
+    final canScan = await limiter.canScan(isPremium: isPremium);
+    if (!canScan) {
+      if (!mounted) return;
+      await showPremiumUpgradeDialog(context, featureName: 'Unlimited Scans');
+      return;
+    }
+    if (!mounted) return;
+
     // Show dialog — controller is owned inside the dialog via StatefulBuilder
     final name = await showDialog<String>(
       context: context,
@@ -202,6 +215,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     }
 
     if (!mounted) return;
+
+    // Track scan for free tier limit
+    await limiter.incrementScan();
 
     // Show interstitial ad every N scans
     final adService = ref.read(adServiceProvider);
@@ -358,9 +374,19 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                     if (_looksLikeReceipt)
                       ActionChip(
                         key: const ValueKey('parse_receipt_chip'),
-                        avatar: const Icon(Icons.receipt_long, size: 18),
+                        avatar: Icon(
+                          ref.watch(isPremiumProvider)
+                              ? Icons.receipt_long
+                              : Icons.lock_outline,
+                          size: 18,
+                        ),
                         label: const Text('Parse as Receipt'),
                         onPressed: () {
+                          if (!ref.read(isPremiumProvider)) {
+                            showPremiumUpgradeDialog(context,
+                                featureName: 'Receipt Intelligence');
+                            return;
+                          }
                           final result = widget.results[_currentTab];
                           final updated = ScanResult(
                             id: result.id,
@@ -410,9 +436,19 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                     if (_combinedText.isNotEmpty)
                       ActionChip(
                         key: const ValueKey('translate_chip'),
-                        avatar: const Icon(Icons.translate, size: 18),
+                        avatar: Icon(
+                          ref.watch(isPremiumProvider)
+                              ? Icons.translate
+                              : Icons.lock_outline,
+                          size: 18,
+                        ),
                         label: const Text('Translate'),
                         onPressed: () {
+                          if (!ref.read(isPremiumProvider)) {
+                            showPremiumUpgradeDialog(context,
+                                featureName: 'Offline Translation');
+                            return;
+                          }
                           context.push(
                             '/translate',
                             extra: _textControllers[_currentTab].text,

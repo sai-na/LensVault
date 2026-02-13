@@ -13,6 +13,7 @@ import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/image_encryption_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
 import 'package:lens_vault/services/ad_service.dart';
+import 'package:lens_vault/services/usage_limiter.dart';
 import 'package:lens_vault/services/vault_service.dart';
 import 'package:lens_vault/presentation/providers/premium_provider.dart';
 
@@ -110,4 +111,14 @@ final vaultFolderIdProvider = FutureProvider<int?>((ref) async {
   final repo = await ref.watch(folderRepositoryProvider.future);
   final folder = await repo.getVaultFolder();
   return folder?.id;
+});
+
+final usageLimiterProvider = Provider<UsageLimiter>(
+  (ref) => UsageLimiter(),
+);
+
+final remainingScansProvider = FutureProvider<int>((ref) async {
+  final isPremium = ref.watch(isPremiumProvider);
+  final limiter = ref.read(usageLimiterProvider);
+  return limiter.remainingScans(isPremium: isPremium);
 });

@@ -5,7 +5,9 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
+import 'package:lens_vault/presentation/providers/premium_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/widgets/premium_gate.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -76,9 +78,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         actions: [
           IconButton(
             key: const ValueKey('search_button'),
-            icon: const Icon(Icons.search),
+            icon: Icon(
+              ref.watch(isPremiumProvider)
+                  ? Icons.search
+                  : Icons.search,
+            ),
             tooltip: 'Search',
-            onPressed: () => context.push('/search'),
+            onPressed: () {
+              if (!ref.read(isPremiumProvider)) {
+                showPremiumUpgradeDialog(context,
+                    featureName: 'Full-Text Search');
+                return;
+              }
+              context.push('/search');
+            },
           ),
           IconButton(
             key: const ValueKey('folders_button'),

@@ -825,7 +825,7 @@
       "id": 21,
       "title": "Free Tier Limits",
       "description": "Implement usage limits for free tier: 10 scans per day, 30-day history retention, and feature gating for premium features.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         20
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 import 'package:lens_vault/presentation/screens/onboarding_screen.dart';
+import 'package:lens_vault/presentation/widgets/usage_limit_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -60,10 +61,14 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+      body: Column(
+        children: [
+          const UsageLimitBanner(key: ValueKey('usage_limit_banner')),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
             Icon(
               Icons.document_scanner_outlined,
               size: 80,
@@ -81,8 +86,11 @@ class HomeScreen extends ConsumerWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
-          ],
-        ),
+              ],
+            ),
+          ),
+          ),
+        ],
       ),
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
