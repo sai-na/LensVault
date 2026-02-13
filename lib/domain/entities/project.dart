@@ -6,6 +6,7 @@ class Project {
   final DateTime createdAt;
   final List<ScanResult> scans;
   final int scanCount;
+  final int? folderId;
 
   const Project({
     required this.id,
@@ -13,6 +14,7 @@ class Project {
     required this.createdAt,
     this.scans = const [],
     this.scanCount = 0,
+    this.folderId,
   });
 
   String? get firstImagePath =>

@@ -63,6 +63,15 @@ final allProjectsProvider = StreamProvider<List<Project>>((ref) async* {
   yield* projectRepo.watchAllProjects();
 });
 
+final folderProjectsProvider =
+    FutureProvider.family<List<Project>, int>((ref, folderId) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final encService = ref.read(imageEncryptionServiceProvider);
+  final scanRepo = ScanRepository(db, encryptionService: encService);
+  final projectRepo = ProjectRepository(db, scanRepo);
+  return projectRepo.getProjectsByFolder(folderId);
+});
+
 final receiptRepositoryProvider =
     FutureProvider<ReceiptRepository>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);

@@ -20,8 +20,9 @@ class ProjectRepository {
   }
 
   Future<List<Project>> getAllProjects() async {
-    // Get all projects with scan counts
+    // Only show projects not assigned to any folder
     final rows = await (_db.select(_db.projects)
+          ..where((t) => t.folderId.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
         .get();
 
@@ -33,6 +34,7 @@ class ProjectRepository {
         id: row.id,
         name: row.name,
         createdAt: row.createdAt,
+        folderId: row.folderId,
         scanCount: scanCount,
         scans: firstScan != null ? [firstScan] : const [],
       ));
@@ -41,8 +43,9 @@ class ProjectRepository {
   }
 
   Stream<List<Project>> watchAllProjects() {
-    // Watch both tables so we react to scan changes too
+    // Only watch projects not assigned to any folder
     final projectStream = (_db.select(_db.projects)
+          ..where((t) => t.folderId.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
         .watch();
 
@@ -55,6 +58,7 @@ class ProjectRepository {
           id: row.id,
           name: row.name,
           createdAt: row.createdAt,
+          folderId: row.folderId,
           scanCount: scanCount,
           scans: firstScan != null ? [firstScan] : const [],
         ));
@@ -74,6 +78,7 @@ class ProjectRepository {
       id: row.id,
       name: row.name,
       createdAt: row.createdAt,
+      folderId: row.folderId,
       scans: scans,
       scanCount: scans.length,
     );
@@ -87,6 +92,36 @@ class ProjectRepository {
   Future<void> renameProject(int id, String name) async {
     await (_db.update(_db.projects)..where((t) => t.id.equals(id)))
         .write(ProjectsCompanion(name: Value(name)));
+  }
+
+  Future<void> moveProjectToFolder(int projectId, int? folderId) async {
+    await (_db.update(_db.projects)..where((t) => t.id.equals(projectId)))
+        .write(ProjectsCompanion(folderId: Value(folderId)));
+    // Also move all scans in this project to the same folder
+    await (_db.update(_db.scans)..where((t) => t.projectId.equals(projectId)))
+        .write(ScansCompanion(folderId: Value(folderId)));
+  }
+
+  Future<List<Project>> getProjectsByFolder(int folderId) async {
+    final rows = await (_db.select(_db.projects)
+          ..where((t) => t.folderId.equals(folderId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+
+    final result = <Project>[];
+    for (final row in rows) {
+      final scanCount = await _countScans(row.id);
+      final firstScan = await _getFirstScan(row.id);
+      result.add(Project(
+        id: row.id,
+        name: row.name,
+        createdAt: row.createdAt,
+        scanCount: scanCount,
+        folderId: row.folderId,
+        scans: firstScan != null ? [firstScan] : const [],
+      ));
+    }
+    return result;
   }
 
   Future<int> _countScans(int projectId) async {

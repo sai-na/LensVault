@@ -76,11 +76,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final folder = await showFolderPickerSheet(context, ref);
     if (folder == null || !mounted) return;
 
-    final folderRepo = await ref.read(folderRepositoryProvider.future);
-    final scanIds = project.scans.map((s) => int.parse(s.id)).toList();
-    if (scanIds.isNotEmpty) {
-      await folderRepo.moveBatchToFolder(scanIds, folder.id);
-    }
+    final projectRepo = await ref.read(projectRepositoryProvider.future);
+    await projectRepo.moveProjectToFolder(project.id, folder.id);
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

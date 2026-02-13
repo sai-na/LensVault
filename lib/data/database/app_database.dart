@@ -13,6 +13,8 @@ class Projects extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   DateTimeColumn get createdAt => dateTime()();
+  IntColumn get folderId =>
+      integer().nullable().references(Folders, #id)();
 }
 
 class Scans extends Table {
@@ -82,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -136,6 +138,13 @@ class AppDatabase extends _$AppDatabase {
                 SELECT MIN(id) FROM folders GROUP BY name
               )
             ''');
+          }
+          if (from < 9) {
+            if (!await _columnExists('projects', 'folder_id')) {
+              await customStatement(
+                'ALTER TABLE projects ADD COLUMN folder_id INTEGER REFERENCES folders(id)',
+              );
+            }
           }
         },
       );

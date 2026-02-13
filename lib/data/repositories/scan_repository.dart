@@ -151,6 +151,16 @@ class ScanRepository {
     return rows.map(_toScanResult).toList();
   }
 
+  /// Returns scans in a folder that are NOT part of any project (standalone scans).
+  Future<List<ScanResult>> getStandaloneScansByFolder(int folderId) async {
+    final rows = await (_db.select(_db.scans)
+          ..where(
+              (t) => t.folderId.equals(folderId) & t.projectId.isNull())
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    return rows.map(_toScanResult).toList();
+  }
+
   Future<List<ScanResult>> getScansByTag(String tag,
       {int? excludeFolderId}) async {
     final select = _db.select(_db.scans)
