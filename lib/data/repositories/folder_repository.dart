@@ -28,12 +28,8 @@ class FolderRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
         .get();
 
-    final result = <Folder>[];
-    for (final row in rows) {
-      final count = await _countScans(row.id);
-      result.add(_toFolder(row, count));
-    }
-    return result;
+    final counts = await _countAllItems();
+    return rows.map((row) => _toFolder(row, counts[row.id] ?? 0)).toList();
   }
 
   Stream<List<Folder>> watchAllFolders() {
@@ -42,12 +38,8 @@ class FolderRepository {
         .watch();
 
     return folderStream.asyncMap((rows) async {
-      final result = <Folder>[];
-      for (final row in rows) {
-        final count = await _countScans(row.id);
-        result.add(_toFolder(row, count));
-      }
-      return result;
+      final counts = await _countAllItems();
+      return rows.map((row) => _toFolder(row, counts[row.id] ?? 0)).toList();
     });
   }
 
@@ -56,7 +48,7 @@ class FolderRepository {
           ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
     if (row == null) return null;
-    final count = await _countScans(row.id);
+    final count = await _countItems(row.id);
     return _toFolder(row, count);
   }
 
@@ -97,13 +89,53 @@ class FolderRepository {
         .write(ScansCompanion(folderId: Value(folderId)));
   }
 
-  Future<int> _countScans(int folderId) async {
-    final count = _db.scans.id.count();
-    final query = _db.selectOnly(_db.scans)
-      ..addColumns([count])
-      ..where(_db.scans.folderId.equals(folderId));
-    final row = await query.getSingle();
-    return row.read(count) ?? 0;
+  /// Counts projects + standalone scans in a single folder.
+  Future<int> _countItems(int folderId) async {
+    final projectCount = _db.projects.id.count();
+    final projectQuery = _db.selectOnly(_db.projects)
+      ..addColumns([projectCount])
+      ..where(_db.projects.folderId.equals(folderId));
+    final projectRow = await projectQuery.getSingle();
+    final projects = projectRow.read(projectCount) ?? 0;
+
+    final scanCount = _db.scans.id.count();
+    final scanQuery = _db.selectOnly(_db.scans)
+      ..addColumns([scanCount])
+      ..where(
+          _db.scans.folderId.equals(folderId) & _db.scans.projectId.isNull());
+    final scanRow = await scanQuery.getSingle();
+    final scans = scanRow.read(scanCount) ?? 0;
+
+    return projects + scans;
+  }
+
+  /// Batch counts projects + standalone scans for ALL folders in 2 queries.
+  Future<Map<int, int>> _countAllItems() async {
+    final projectCounts = <int, int>{};
+    final pRows = await _db
+        .customSelect(
+          'SELECT folder_id, COUNT(*) AS cnt FROM projects WHERE folder_id IS NOT NULL GROUP BY folder_id',
+        )
+        .get();
+    for (final row in pRows) {
+      projectCounts[row.read<int>('folder_id')] = row.read<int>('cnt');
+    }
+
+    final scanCounts = <int, int>{};
+    final sRows = await _db
+        .customSelect(
+          'SELECT folder_id, COUNT(*) AS cnt FROM scans WHERE folder_id IS NOT NULL AND project_id IS NULL GROUP BY folder_id',
+        )
+        .get();
+    for (final row in sRows) {
+      scanCounts[row.read<int>('folder_id')] = row.read<int>('cnt');
+    }
+
+    final result = <int, int>{};
+    for (final id in {...projectCounts.keys, ...scanCounts.keys}) {
+      result[id] = (projectCounts[id] ?? 0) + (scanCounts[id] ?? 0);
+    }
+    return result;
   }
 
   Future<Folder?> getVaultFolder() async {
@@ -111,7 +143,7 @@ class FolderRepository {
           ..where((t) => t.isVault.equals(true)))
         .getSingleOrNull();
     if (row == null) return null;
-    final count = await _countScans(row.id);
+    final count = await _countItems(row.id);
     return _toFolder(row, count);
   }
 

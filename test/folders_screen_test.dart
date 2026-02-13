@@ -56,8 +56,8 @@ void main() {
 
       expect(find.text('Documents'), findsOneWidget);
       expect(find.text('Receipts'), findsOneWidget);
-      expect(find.text('5 scans'), findsOneWidget);
-      expect(find.text('3 scans'), findsOneWidget);
+      expect(find.text('5 items'), findsOneWidget);
+      expect(find.text('3 items'), findsOneWidget);
     });
 
     testWidgets('shows empty state when no folders', (tester) async {

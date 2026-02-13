@@ -305,7 +305,7 @@ class _FolderCard extends StatelessWidget {
               Text(
                 folder.isVault
                     ? '${folder.scanCount} secured'
-                    : '${folder.scanCount} scan${folder.scanCount == 1 ? '' : 's'}',
+                    : '${folder.scanCount} item${folder.scanCount == 1 ? '' : 's'}',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
