@@ -709,7 +709,7 @@
       "id": 18,
       "title": "Table Extractor",
       "description": "Detect tables in scanned documents and export structured data as CSV or XLSX.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         5
       ],
@@ -721,7 +721,7 @@
           "id": 1,
           "title": "Create table detection algorithm from OCR text blocks",
           "description": "Analyze text block positions to identify table structure (rows and columns)",
-          "status": "pending",
+          "status": "done",
           "dependencies": [],
           "details": "Create lib/services/table_detector.dart. Use text block bounding boxes to cluster by Y (rows) and X (columns). Build 2D List<List<String>> grid."
         },
@@ -729,7 +729,7 @@
           "id": 2,
           "title": "Build table view and CSV export",
           "description": "Display detected table in grid layout with edit and export capabilities",
-          "status": "pending",
+          "status": "done",
           "dependencies": [
             1
           ],

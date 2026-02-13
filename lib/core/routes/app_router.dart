@@ -17,6 +17,8 @@ import 'package:lens_vault/presentation/screens/handwriting_screen.dart';
 import 'package:lens_vault/presentation/screens/search_screen.dart';
 import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
 import 'package:lens_vault/presentation/screens/translate_screen.dart';
+import 'package:lens_vault/domain/entities/detected_table.dart';
+import 'package:lens_vault/presentation/screens/table_view_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
 GoRouter createRouter({String initialLocation = '/'}) {
@@ -98,6 +100,13 @@ GoRouter createRouter({String initialLocation = '/'}) {
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
           return FolderDetailScreen(folderId: id);
+        },
+      ),
+      GoRoute(
+        path: '/table',
+        builder: (context, state) {
+          final table = state.extra as DetectedTable;
+          return TableViewScreen(table: table);
         },
       ),
       GoRoute(

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:path_provider/path_provider.dart';
@@ -91,6 +92,18 @@ class ExportService {
         project.name.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
     final file = File('${dir.path}/$sanitizedName.txt');
     await file.writeAsString(buffer.toString());
+    return file.path;
+  }
+
+  /// Export a DetectedTable as CSV file.
+  Future<String> exportAsCsv(DetectedTable table, {String? fileName}) async {
+    final csv = table.toCsv();
+    final dir = await getTemporaryDirectory();
+    final name = (fileName ?? 'table_${DateTime.now().millisecondsSinceEpoch}')
+        .replaceAll(RegExp(r'[^\w\s-]'), '')
+        .trim();
+    final file = File('${dir.path}/$name.csv');
+    await file.writeAsString(csv);
     return file.path;
   }
 

@@ -7,6 +7,7 @@ import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/services/business_card_parser.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
 import 'package:lens_vault/services/export_service.dart';
+import 'package:lens_vault/services/table_detector.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -68,6 +69,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   bool get _looksLikeBusinessCard =>
       BusinessCardParser.looksLikeBusinessCard(
           _textControllers[_currentTab].text);
+
+  bool get _looksLikeTable {
+    final result = widget.results[_currentTab];
+    return TableDetector().looksLikeTable(result.textBlocks);
+  }
 
   int get _totalWords {
     final text = _combinedText.trim();
@@ -338,6 +344,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
           children: [
             if (_looksLikeReceipt ||
                 _looksLikeBusinessCard ||
+                _looksLikeTable ||
                 _combinedText.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -380,6 +387,20 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                             scanType: ScanType.card,
                           );
                           context.push('/business-card', extra: updated);
+                        },
+                      ),
+                    if (_looksLikeTable)
+                      ActionChip(
+                        key: const ValueKey('parse_table_chip'),
+                        avatar: const Icon(Icons.table_chart, size: 18),
+                        label: const Text('Parse as Table'),
+                        onPressed: () {
+                          final result = widget.results[_currentTab];
+                          final table = TableDetector()
+                              .detectTable(result.textBlocks);
+                          if (table != null) {
+                            context.push('/table', extra: table);
+                          }
                         },
                       ),
                     if (_combinedText.isNotEmpty)
