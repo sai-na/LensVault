@@ -17,11 +17,32 @@ class _PremiumUpgradeScreenState extends ConsumerState<PremiumUpgradeScreen> {
   bool _isLoading = true;
   bool _isPurchasing = false;
   String? _selectedProductId;
+  bool _trialAvailable = false;
 
   @override
   void initState() {
     super.initState();
     _loadProducts();
+    _checkTrial();
+  }
+
+  Future<void> _checkTrial() async {
+    final service = ref.read(purchaseServiceProvider);
+    final used = await service.hasUsedTrial();
+    if (!mounted) return;
+    setState(() => _trialAvailable = !used);
+  }
+
+  Future<void> _startTrial() async {
+    final service = ref.read(purchaseServiceProvider);
+    final success = await service.startFreeTrial();
+    if (!mounted) return;
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('7-day free trial activated!')),
+      );
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _loadProducts() async {
@@ -100,6 +121,26 @@ class _PremiumUpgradeScreenState extends ConsumerState<PremiumUpgradeScreen> {
                 avatar: const Icon(Icons.check_circle, size: 18),
                 label: Text(
                     'Current plan: ${currentTier.name[0].toUpperCase()}${currentTier.name.substring(1)}'),
+              ),
+            ],
+
+            if (_trialAvailable && currentTier == PurchaseTier.free) ...[
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('trial_button'),
+                  onPressed: _startTrial,
+                  icon: const Icon(Icons.rocket_launch),
+                  label: const Text('Start 7-Day Free Trial'),
+                ),
+              ),
+              Text(
+                'No payment required. Full premium access for 7 days.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
             ],
 

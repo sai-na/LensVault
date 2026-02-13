@@ -20,6 +20,7 @@ import 'package:lens_vault/presentation/screens/translate_screen.dart';
 import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/presentation/screens/table_view_screen.dart';
 import 'package:lens_vault/presentation/screens/premium_upgrade_screen.dart';
+import 'package:lens_vault/presentation/screens/spending_dashboard_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
 GoRouter createRouter({String initialLocation = '/'}) {
@@ -124,6 +125,10 @@ GoRouter createRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/premium',
         builder: (context, state) => const PremiumUpgradeScreen(),
+      ),
+      GoRoute(
+        path: '/spending',
+        builder: (context, state) => const SpendingDashboardScreen(),
       ),
       GoRoute(
         path: '/vault-auth',

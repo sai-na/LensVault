@@ -16,6 +16,12 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('LensVault'),
         actions: [
           IconButton(
+            key: const ValueKey('spending_button'),
+            icon: const Icon(Icons.bar_chart),
+            tooltip: 'Spending',
+            onPressed: () => context.push('/spending'),
+          ),
+          IconButton(
             key: const ValueKey('folders_button'),
             icon: const Icon(Icons.folder),
             tooltip: 'Folders',

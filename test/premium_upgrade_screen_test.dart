@@ -29,6 +29,15 @@ class FakePurchaseService extends Fake implements PurchaseService {
   Future<void> restorePurchases() async {}
 
   @override
+  Future<bool> hasUsedTrial() async => false;
+
+  @override
+  Future<bool> startFreeTrial() async => true;
+
+  @override
+  bool get isOnTrial => false;
+
+  @override
   void dispose() {}
 }
 

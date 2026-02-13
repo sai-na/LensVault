@@ -347,4 +347,62 @@ void main() {
       expect(service.currentTier, PurchaseTier.free);
     });
   });
+
+  group('Free Trial', () {
+    test('hasUsedTrial returns false initially', () async {
+      final result = await service.hasUsedTrial();
+      expect(result, false);
+    });
+
+    test('startFreeTrial sets premium for 7 days', () async {
+      final success = await service.startFreeTrial();
+      expect(success, true);
+      expect(service.currentTier, PurchaseTier.premium);
+      expect(service.isOnTrial, true);
+    });
+
+    test('startFreeTrial cannot be used twice', () async {
+      await service.startFreeTrial();
+      final secondAttempt = await service.startFreeTrial();
+      expect(secondAttempt, false);
+    });
+
+    test('hasUsedTrial returns true after trial started', () async {
+      await service.startFreeTrial();
+      final result = await service.hasUsedTrial();
+      expect(result, true);
+    });
+
+    test('trial entitlement loads from cache', () async {
+      await service.startFreeTrial();
+
+      // Create a new service instance to test cache loading
+      final service2 = PurchaseService(
+        iap: fakeIap,
+        storage: fakeStorage,
+      );
+      await service2.initialize();
+      expect(service2.currentTier, PurchaseTier.premium);
+      expect(service2.isOnTrial, true);
+      service2.dispose();
+    });
+
+    test('expired trial reverts to free without grace period', () async {
+      // Manually write an expired trial entitlement
+      final expiry = DateTime.now().subtract(const Duration(days: 1));
+      await fakeStorage.write(
+        key: 'purchase_entitlement',
+        value: jsonEncode({
+          'tier': 'premium',
+          'productId': 'free_trial',
+          'expiry': expiry.toIso8601String(),
+        }),
+      );
+      await fakeStorage.write(key: 'trial_started', value: 'yes');
+
+      await service.initialize();
+      expect(service.currentTier, PurchaseTier.free);
+      expect(service.isOnTrial, false);
+    });
+  });
 }

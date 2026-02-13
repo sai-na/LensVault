@@ -25,7 +25,9 @@ class PurchaseService {
   };
 
   static const String _entitlementKey = 'purchase_entitlement';
+  static const String _trialKey = 'trial_started';
   static const Duration _gracePeriod = Duration(days: 7);
+  static const Duration _trialDuration = Duration(days: 7);
 
   final InAppPurchase _iap;
   final FlutterSecureStorage _storage;
@@ -38,10 +40,15 @@ class PurchaseService {
   PurchaseTier _currentTier = PurchaseTier.free;
   PurchaseTier get currentTier => _currentTier;
 
+  String? _currentProductId;
+  String? get currentProductId => _currentProductId;
+
   bool get isPremiumOrAbove =>
       _currentTier == PurchaseTier.premium ||
       _currentTier == PurchaseTier.pro ||
       _currentTier == PurchaseTier.lifetime;
+
+  bool get isOnTrial => _currentProductId == 'free_trial';
 
   PurchaseService({
     InAppPurchase? iap,
@@ -124,6 +131,7 @@ class PurchaseService {
     await _storage.write(key: _entitlementKey, value: jsonEncode(data));
 
     _currentTier = tier;
+    _currentProductId = purchase.productID;
     _tierController.add(tier);
   }
 
@@ -142,8 +150,11 @@ class PurchaseService {
       orElse: () => PurchaseTier.free,
     );
 
+    final productId = data['productId'] as String?;
+
     if (tier == PurchaseTier.lifetime) {
       _currentTier = PurchaseTier.lifetime;
+      _currentProductId = productId;
       _tierController.add(PurchaseTier.lifetime);
       return;
     }
@@ -151,16 +162,21 @@ class PurchaseService {
     final expiryStr = data['expiry'] as String?;
     if (expiryStr != null) {
       final expiry = DateTime.parse(expiryStr);
-      final graceExpiry = expiry.add(_gracePeriod);
+      // No grace period for trials
+      final effectiveExpiry = productId == 'free_trial'
+          ? expiry
+          : expiry.add(_gracePeriod);
 
-      if (graceExpiry.isAfter(DateTime.now())) {
+      if (effectiveExpiry.isAfter(DateTime.now())) {
         _currentTier = tier;
+        _currentProductId = productId;
         _tierController.add(tier);
         return;
       }
     }
 
     _currentTier = PurchaseTier.free;
+    _currentProductId = null;
     _tierController.add(PurchaseTier.free);
   }
 
@@ -178,9 +194,37 @@ class PurchaseService {
     }
   }
 
+  Future<bool> hasUsedTrial() async {
+    final val = await _storage.read(key: _trialKey);
+    return val != null;
+  }
+
+  Future<bool> startFreeTrial() async {
+    if (await hasUsedTrial()) return false;
+
+    final expiry = DateTime.now().add(_trialDuration);
+    final data = {
+      'tier': PurchaseTier.premium.name,
+      'productId': 'free_trial',
+      'expiry': expiry.toIso8601String(),
+    };
+
+    await _storage.write(key: _entitlementKey, value: jsonEncode(data));
+    await _storage.write(
+      key: _trialKey,
+      value: DateTime.now().toIso8601String(),
+    );
+
+    _currentTier = PurchaseTier.premium;
+    _currentProductId = 'free_trial';
+    _tierController.add(PurchaseTier.premium);
+    return true;
+  }
+
   Future<void> clearEntitlement() async {
     await _storage.delete(key: _entitlementKey);
     _currentTier = PurchaseTier.free;
+    _currentProductId = null;
     _tierController.add(PurchaseTier.free);
   }
 
