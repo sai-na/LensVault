@@ -14,6 +14,7 @@ import 'package:lens_vault/services/image_encryption_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
 import 'package:lens_vault/services/ad_service.dart';
 import 'package:lens_vault/services/vault_service.dart';
+import 'package:lens_vault/presentation/providers/premium_provider.dart';
 
 final keyManagementServiceProvider = Provider<KeyManagementService>(
   (ref) => KeyManagementService(),
@@ -21,6 +22,7 @@ final keyManagementServiceProvider = Provider<KeyManagementService>(
 
 final adServiceProvider = Provider<AdService>((ref) {
   final service = AdService();
+  service.isPremium = ref.watch(isPremiumProvider);
   ref.onDispose(() => service.dispose());
   return service;
 });

@@ -31,9 +31,21 @@ class HomeScreen extends ConsumerWidget {
             onSelected: (value) {
               if (value == 'onboarding') {
                 _replayOnboarding(context);
+              } else if (value == 'premium') {
+                context.push('/premium');
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'premium',
+                child: Row(
+                  children: [
+                    Icon(Icons.workspace_premium, size: 20),
+                    SizedBox(width: 12),
+                    Text('Go Premium'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'onboarding',
                 child: Row(

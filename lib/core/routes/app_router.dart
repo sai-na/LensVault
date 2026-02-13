@@ -19,6 +19,7 @@ import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
 import 'package:lens_vault/presentation/screens/translate_screen.dart';
 import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/presentation/screens/table_view_screen.dart';
+import 'package:lens_vault/presentation/screens/premium_upgrade_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
 GoRouter createRouter({String initialLocation = '/'}) {
@@ -119,6 +120,10 @@ GoRouter createRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/handwriting',
         builder: (context, state) => const HandwritingScreen(),
+      ),
+      GoRoute(
+        path: '/premium',
+        builder: (context, state) => const PremiumUpgradeScreen(),
       ),
       GoRoute(
         path: '/vault-auth',

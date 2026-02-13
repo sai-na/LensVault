@@ -783,7 +783,7 @@
       "id": 20,
       "title": "Premium Subscription & In-App Purchase",
       "description": "Integrate Google Play Billing for subscription plans (Premium/Pro) and lifetime purchase option.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         8
       ],
