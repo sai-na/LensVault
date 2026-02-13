@@ -493,8 +493,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
               textController: _textControllers.first,
               isSplitView: _isSplitView,
             ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -641,6 +642,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
