@@ -82,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +129,14 @@ class AppDatabase extends _$AppDatabase {
               );
             }
           }
+          if (from < 8) {
+            // Remove duplicate default folders, keeping the one with lowest id
+            await customStatement('''
+              DELETE FROM folders WHERE id NOT IN (
+                SELECT MIN(id) FROM folders GROUP BY name
+              )
+            ''');
+          }
         },
       );
 
@@ -140,6 +148,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _insertDefaultFolders() async {
+    final existing = await customSelect(
+      "SELECT COUNT(*) AS cnt FROM folders WHERE is_default = 1 AND is_vault = 0",
+    ).getSingle();
+    if (existing.read<int>('cnt') > 0) return;
+
     final now = DateTime.now();
     final defaults = [
       ('All Scans', 0xe873, 0xFF6750A4), // Icons.select_all
@@ -159,6 +172,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _insertVaultFolder() async {
+    final existing = await customSelect(
+      "SELECT COUNT(*) AS cnt FROM folders WHERE is_vault = 1",
+    ).getSingle();
+    if (existing.read<int>('cnt') > 0) return;
+
     await into(folders).insert(FoldersCompanion.insert(
       name: 'Vault',
       iconCodePoint: const Value(0xe897), // Icons.lock

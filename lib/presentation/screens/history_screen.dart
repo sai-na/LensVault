@@ -7,6 +7,7 @@ import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 import 'package:lens_vault/presentation/providers/premium_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/widgets/folder_picker_sheet.dart';
 import 'package:lens_vault/presentation/widgets/premium_gate.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
@@ -37,6 +38,54 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (images.isNotEmpty && mounted) {
       context.push('/preview', extra: images);
     }
+  }
+
+  Future<void> _showProjectOptions(Project project) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.drive_file_move),
+              title: const Text('Move to Folder'),
+              onTap: () => Navigator.pop(context, 'move'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete, color: Colors.red),
+              title: const Text('Delete Project',
+                  style: TextStyle(color: Colors.red)),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (action == null || !mounted) return;
+
+    if (action == 'move') {
+      await _moveProjectToFolder(project);
+    } else if (action == 'delete') {
+      await _deleteProject(project);
+    }
+  }
+
+  Future<void> _moveProjectToFolder(Project project) async {
+    final folder = await showFolderPickerSheet(context, ref);
+    if (folder == null || !mounted) return;
+
+    final folderRepo = await ref.read(folderRepositoryProvider.future);
+    final scanIds = project.scans.map((s) => int.parse(s.id)).toList();
+    if (scanIds.isNotEmpty) {
+      await folderRepo.moveBatchToFolder(scanIds, folder.id);
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Moved "${project.name}" to ${folder.name}')),
+    );
   }
 
   Future<void> _deleteProject(Project project) async {
@@ -237,7 +286,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         return _ProjectGridCard(
           project: project,
           onTap: () => context.push('/project/${project.id}'),
-          onLongPress: () => _deleteProject(project),
+          onLongPress: () => _showProjectOptions(project),
         );
       },
     );
@@ -252,7 +301,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         return _ProjectListTile(
           project: project,
           onTap: () => context.push('/project/${project.id}'),
-          onLongPress: () => _deleteProject(project),
+          onLongPress: () => _showProjectOptions(project),
         );
       },
     );

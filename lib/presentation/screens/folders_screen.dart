@@ -51,9 +51,11 @@ class FoldersScreen extends ConsumerWidget {
                 onTap: () => folder.isVault
                     ? _openVaultFolder(context, ref, folder)
                     : context.push('/folder/${folder.id}'),
-                onLongPress: folder.isDefault
-                    ? null
-                    : () => _showFolderOptions(context, ref, folder),
+                onLongPress: folder.isVault
+                    ? () => _showVaultOptions(context, ref, folder)
+                    : folder.isDefault
+                        ? null
+                        : () => _showFolderOptions(context, ref, folder),
               );
             },
           );
@@ -107,6 +109,52 @@ class FoldersScreen extends ConsumerWidget {
     );
     if (result == true && context.mounted) {
       context.push('/folder/${folder.id}');
+    }
+  }
+
+  Future<void> _showVaultOptions(
+      BuildContext context, WidgetRef ref, Folder folder) async {
+    final vault = ref.read(vaultServiceProvider);
+    final hasPin = await vault.hasPin();
+    if (!hasPin || !context.mounted) return;
+
+    // Must be unlocked to change PIN
+    if (!vault.isUnlocked) {
+      if (!context.mounted) return;
+      final authed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const VaultAuthScreen(mode: VaultAuthMode.verify),
+        ),
+      );
+      if (authed != true || !context.mounted) return;
+    }
+
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.lock_reset),
+              title: const Text('Change PIN'),
+              onTap: () => Navigator.pop(context, 'change_pin'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (action == 'change_pin' && context.mounted) {
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const VaultAuthScreen(mode: VaultAuthMode.changePin),
+        ),
+      );
     }
   }
 

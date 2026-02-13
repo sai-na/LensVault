@@ -10,6 +10,7 @@ import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/table_detector.dart';
 import 'package:lens_vault/presentation/providers/premium_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/widgets/folder_picker_sheet.dart';
 import 'package:lens_vault/presentation/widgets/premium_gate.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -214,6 +215,19 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
       await scanRepo.saveScan(updatedResult, projectId: projectId, pageOrder: i);
     }
 
+    if (!mounted) return;
+
+    // Offer to move to a folder
+    final folder = await showFolderPickerSheet(context, ref);
+    if (folder != null) {
+      final folderRepo = await ref.read(folderRepositoryProvider.future);
+      final scanRepo2 = await ref.read(scanRepositoryProvider.future);
+      final scans = await scanRepo2.getScansByProject(projectId);
+      final scanIds = scans.map((s) => int.parse(s.id)).toList();
+      if (scanIds.isNotEmpty) {
+        await folderRepo.moveBatchToFolder(scanIds, folder.id);
+      }
+    }
     if (!mounted) return;
 
     // Track scan for free tier limit

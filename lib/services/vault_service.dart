@@ -81,6 +81,13 @@ class VaultService {
     return false;
   }
 
+  Future<bool> changePin(String oldPin, String newPin) async {
+    final valid = await verifyPin(oldPin);
+    if (!valid) return false;
+    await setPin(newPin);
+    return true;
+  }
+
   Future<void> clearPin() async {
     await _storage.delete(key: _pinKey);
     _isUnlocked = false;

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 
-enum VaultAuthMode { setup, verify }
+enum VaultAuthMode { setup, verify, changePin }
 
 class VaultAuthScreen extends ConsumerStatefulWidget {
   final VaultAuthMode mode;
@@ -20,6 +20,7 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
   String? _firstPin; // For setup confirmation
   String? _error;
   bool _isConfirming = false;
+  bool _isVerifyingOld = true; // For changePin mode
   Timer? _lockoutTimer;
 
   @override
@@ -28,6 +29,8 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
     if (widget.mode == VaultAuthMode.verify) {
       _tryBiometric();
     }
+    // For changePin, start in verify-old-PIN phase
+    _isVerifyingOld = widget.mode == VaultAuthMode.changePin;
   }
 
   @override
@@ -57,9 +60,9 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       _error = null;
     });
 
-    if (_pin.length >= 4) {
-      // Auto-submit at 4+ digits on a short delay for UX
-      Future.delayed(const Duration(milliseconds: 200), _submit);
+    // Auto-submit only at exactly 6 digits
+    if (_pin.length == 6) {
+      Future.delayed(const Duration(milliseconds: 150), _submit);
     }
   }
 
@@ -76,7 +79,26 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
 
     final vault = ref.read(vaultServiceProvider);
 
-    if (widget.mode == VaultAuthMode.setup) {
+    // Change PIN: verify old PIN first
+    if (widget.mode == VaultAuthMode.changePin && _isVerifyingOld) {
+      final success = await vault.verifyPin(_pin);
+      if (success) {
+        setState(() {
+          _isVerifyingOld = false;
+          _pin = '';
+        });
+      } else {
+        setState(() {
+          _error = 'Wrong PIN';
+          _pin = '';
+        });
+      }
+      return;
+    }
+
+    // Setup or changePin (new PIN phase)
+    if (widget.mode == VaultAuthMode.setup ||
+        (widget.mode == VaultAuthMode.changePin && !_isVerifyingOld)) {
       if (!_isConfirming) {
         setState(() {
           _firstPin = _pin;
@@ -90,10 +112,21 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       if (_pin == _firstPin) {
         await vault.setPin(_pin);
         vault.unlock();
-        if (mounted) {
-          ref.read(vaultStateProvider.notifier).state = true;
+        if (!mounted) return;
+
+        if (widget.mode == VaultAuthMode.changePin) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('PIN changed successfully')),
+          );
           Navigator.pop(context, true);
+          return;
         }
+
+        // Setup mode: offer biometric
+        await _offerBiometric(vault);
+        if (!mounted) return;
+        ref.read(vaultStateProvider.notifier).state = true;
+        Navigator.pop(context, true);
       } else {
         setState(() {
           _pin = '';
@@ -129,9 +162,41 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       setState(() {
         _error = vault.isLockedOut
             ? 'Too many attempts. Wait ${vault.lockoutRemaining.inSeconds}s'
-            : 'Wrong PIN (${vault.failedAttempts}/${5} attempts)';
+            : 'Wrong PIN (${vault.failedAttempts}/$maxAttempts attempts)';
         _pin = '';
       });
+    }
+  }
+
+  static const int maxAttempts = 5;
+
+  Future<void> _offerBiometric(dynamic vault) async {
+    final bioAvailable = await vault.isBiometricAvailable();
+    if (!bioAvailable || !mounted) return;
+
+    final enable = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.fingerprint, size: 48),
+        title: const Text('Enable Fingerprint?'),
+        content: const Text(
+          'Use fingerprint to unlock your vault instead of PIN.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not Now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Enable'),
+          ),
+        ],
+      ),
+    );
+
+    if (enable == true) {
+      await vault.setBiometricEnabled(true);
     }
   }
 
@@ -152,6 +217,10 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
   }
 
   String get _title {
+    if (widget.mode == VaultAuthMode.changePin) {
+      if (_isVerifyingOld) return 'Current PIN';
+      return _isConfirming ? 'Confirm New PIN' : 'New PIN';
+    }
     if (widget.mode == VaultAuthMode.setup) {
       return _isConfirming ? 'Confirm PIN' : 'Create PIN';
     }
@@ -159,6 +228,12 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
   }
 
   String get _subtitle {
+    if (widget.mode == VaultAuthMode.changePin) {
+      if (_isVerifyingOld) return 'Enter your current PIN to continue';
+      return _isConfirming
+          ? 'Re-enter your new PIN to confirm'
+          : 'Choose a 4-6 digit PIN';
+    }
     if (widget.mode == VaultAuthMode.setup) {
       return _isConfirming
           ? 'Re-enter your PIN to confirm'
@@ -232,6 +307,19 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
+                    )
+                  : null,
+            ),
+
+            // Submit button (visible when 4-5 digits entered)
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 40,
+              child: _pin.length >= 4 && _pin.length < 6
+                  ? FilledButton.tonal(
+                      key: const ValueKey('submit_pin_button'),
+                      onPressed: _submit,
+                      child: const Text('Submit'),
                     )
                   : null,
             ),
