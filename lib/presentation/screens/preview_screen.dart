@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
+import 'package:lens_vault/presentation/screens/page_reorder_screen.dart';
 
 class PreviewScreen extends ConsumerStatefulWidget {
   final List<String> imagePaths;
@@ -124,6 +125,39 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
     }
   }
 
+  Future<void> _openReorderScreen() async {
+    if (_imagePaths.length < 2) return;
+
+    final pages = _imagePaths
+        .asMap()
+        .entries
+        .map((e) => ReorderPageItem(
+              id: '${e.key}_${e.value}',
+              imagePath: e.value,
+              isEncrypted: false,
+            ))
+        .toList();
+
+    final result = await Navigator.push<List<ReorderPageItem>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PageReorderScreen(pages: pages),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _imagePaths = result.map((p) => p.imagePath).toList();
+      _currentPage = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(0);
+        }
+      });
+    });
+  }
+
   Future<void> _cropCurrentImage() async {
     final editService = ref.read(imageEditServiceProvider);
     final currentPath = _imagePaths[_currentPage];
@@ -152,6 +186,13 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
               : 'Page ${_currentPage + 1} of ${_imagePaths.length}',
         ),
         actions: [
+          if (_imagePaths.length > 1)
+            IconButton(
+              key: const ValueKey('reorder_pages_button'),
+              icon: const Icon(Icons.swap_vert),
+              tooltip: 'Reorder pages',
+              onPressed: _isProcessing ? null : _openReorderScreen,
+            ),
           if (_imagePaths.length > 1)
             IconButton(
               key: const ValueKey('delete_page_button'),

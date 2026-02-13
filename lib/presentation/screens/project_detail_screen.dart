@@ -5,6 +5,7 @@ import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
+import 'package:lens_vault/presentation/screens/page_reorder_screen.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:share_plus/share_plus.dart';
@@ -140,6 +141,50 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     await scanRepo.reorderScans(
       widget.projectId,
       scans.map((s) => int.parse(s.id)).toList(),
+    );
+  }
+
+  Future<void> _openReorderScreen() async {
+    final project = _project;
+    if (project == null || project.scans.length < 2) return;
+
+    final pages = project.scans
+        .map((s) => ReorderPageItem(
+              id: s.id,
+              imagePath: s.imagePath,
+              isEncrypted: true,
+            ))
+        .toList();
+
+    final result = await Navigator.push<List<ReorderPageItem>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PageReorderScreen(pages: pages),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    // Update UI immediately
+    final reorderedScans = <ScanResult>[];
+    for (final page in result) {
+      final scan = project.scans.firstWhere((s) => s.id == page.id);
+      reorderedScans.add(scan);
+    }
+    setState(() {
+      _project = Project(
+        id: project.id,
+        name: project.name,
+        createdAt: project.createdAt,
+        scans: reorderedScans,
+      );
+    });
+
+    // Persist
+    final scanRepo = await ref.read(scanRepositoryProvider.future);
+    await scanRepo.reorderScans(
+      widget.projectId,
+      reorderedScans.map((s) => int.parse(s.id)).toList(),
     );
   }
 
@@ -300,6 +345,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       appBar: AppBar(
         title: Text(project.name),
         actions: [
+          if (project.scans.length > 1)
+            IconButton(
+              key: const ValueKey('reorder_button'),
+              icon: const Icon(Icons.swap_vert),
+              tooltip: 'Reorder pages',
+              onPressed: _openReorderScreen,
+            ),
           IconButton(
             key: const ValueKey('export_button'),
             icon: const Icon(Icons.ios_share),
