@@ -107,24 +107,37 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await m.createTable(folders);
-            await customStatement(
-              'ALTER TABLE scans ADD COLUMN folder_id INTEGER REFERENCES folders(id)',
-            );
+            if (!await _columnExists('scans', 'folder_id')) {
+              await customStatement(
+                'ALTER TABLE scans ADD COLUMN folder_id INTEGER REFERENCES folders(id)',
+              );
+            }
             await _insertDefaultFolders();
           }
           if (from < 6) {
-            await customStatement(
-              'ALTER TABLE folders ADD COLUMN is_vault BOOLEAN NOT NULL DEFAULT 0',
-            );
+            if (!await _columnExists('folders', 'is_vault')) {
+              await customStatement(
+                'ALTER TABLE folders ADD COLUMN is_vault BOOLEAN NOT NULL DEFAULT 0',
+              );
+            }
             await _insertVaultFolder();
           }
           if (from < 7) {
-            await customStatement(
-              'ALTER TABLE scans ADD COLUMN page_order INTEGER NOT NULL DEFAULT 0',
-            );
+            if (!await _columnExists('scans', 'page_order')) {
+              await customStatement(
+                'ALTER TABLE scans ADD COLUMN page_order INTEGER NOT NULL DEFAULT 0',
+              );
+            }
           }
         },
       );
+
+  Future<bool> _columnExists(String table, String column) async {
+    final result = await customSelect(
+      "SELECT COUNT(*) AS cnt FROM pragma_table_info('$table') WHERE name = '$column'",
+    ).getSingle();
+    return result.read<int>('cnt') > 0;
+  }
 
   Future<void> _insertDefaultFolders() async {
     final now = DateTime.now();
