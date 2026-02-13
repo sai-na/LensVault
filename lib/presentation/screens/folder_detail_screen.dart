@@ -8,6 +8,7 @@ import 'package:lens_vault/domain/entities/folder.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/widgets/folder_picker_sheet.dart';
 
 final _folderScansProvider =
     FutureProvider.family<List<ScanResult>, int>((ref, folderId) async {
@@ -75,6 +76,8 @@ class FolderDetailScreen extends ConsumerWidget {
               return _ScanTile(
                 scan: scan,
                 onTap: () => context.push('/results', extra: [scan]),
+                onLongPress: () =>
+                    _showScanOptions(context, ref, scan, folderId),
               );
             },
           );
@@ -82,13 +85,70 @@ class FolderDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _showScanOptions(
+    BuildContext context,
+    WidgetRef ref,
+    ScanResult scan,
+    int currentFolderId,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.drive_file_move),
+              title: const Text('Move to Another Folder'),
+              onTap: () => Navigator.pop(context, 'move'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_off),
+              title: const Text('Remove from Folder'),
+              onTap: () => Navigator.pop(context, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (action == null || !context.mounted) return;
+
+    final folderRepo = await ref.read(folderRepositoryProvider.future);
+    final scanId = int.parse(scan.id);
+
+    if (action == 'move') {
+      if (!context.mounted) return;
+      final folder = await showFolderPickerSheet(
+        context,
+        ref,
+        excludeFolderId: currentFolderId,
+      );
+      if (folder == null) return;
+      await folderRepo.moveScanToFolder(scanId, folder.id);
+      if (!context.mounted) return;
+      ref.invalidate(_folderScansProvider(currentFolderId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Moved to ${folder.name}')),
+      );
+    } else if (action == 'remove') {
+      await folderRepo.moveScanToFolder(scanId, null);
+      if (!context.mounted) return;
+      ref.invalidate(_folderScansProvider(currentFolderId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Removed from folder')),
+      );
+    }
+  }
 }
 
 class _ScanTile extends StatelessWidget {
   final ScanResult scan;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
-  const _ScanTile({required this.scan, required this.onTap});
+  const _ScanTile({required this.scan, required this.onTap, this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +184,7 @@ class _ScanTile extends StatelessWidget {
         ),
       ),
       onTap: onTap,
+      onLongPress: onLongPress,
     );
   }
 }
