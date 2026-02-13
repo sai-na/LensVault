@@ -12,11 +12,18 @@ import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/services/export_service.dart';
 import 'package:lens_vault/services/image_encryption_service.dart';
 import 'package:lens_vault/services/key_management_service.dart';
+import 'package:lens_vault/services/ad_service.dart';
 import 'package:lens_vault/services/vault_service.dart';
 
 final keyManagementServiceProvider = Provider<KeyManagementService>(
   (ref) => KeyManagementService(),
 );
+
+final adServiceProvider = Provider<AdService>((ref) {
+  final service = AdService();
+  ref.onDispose(() => service.dispose());
+  return service;
+});
 
 final appDatabaseProvider = FutureProvider<AppDatabase>((ref) async {
   final keyService = ref.read(keyManagementServiceProvider);

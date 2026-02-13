@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/providers/scanner_provider.dart';
@@ -16,6 +17,17 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _isGridView = true;
   String? _selectedTag;
+  bool _isBannerReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final adService = ref.read(adServiceProvider);
+    adService.loadBannerAd(onLoaded: () {
+      if (mounted) setState(() => _isBannerReady = true);
+    });
+    adService.loadInterstitialAd();
+  }
 
   Future<void> _startScan() async {
     final scanner = ref.read(documentScannerServiceProvider);
@@ -143,6 +155,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               },
             ),
           ),
+          // Banner ad
+          if (_isBannerReady)
+            Builder(builder: (context) {
+              final ad = ref.read(adServiceProvider).bannerAd;
+              if (ad == null) return const SizedBox.shrink();
+              return SizedBox(
+                width: ad.size.width.toDouble(),
+                height: ad.size.height.toDouble(),
+                child: AdWidget(ad: ad),
+              );
+            }),
         ],
       ),
       floatingActionButton: FloatingActionButton(

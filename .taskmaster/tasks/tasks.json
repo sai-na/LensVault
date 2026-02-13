@@ -317,7 +317,7 @@
       "id": 8,
       "title": "AdMob Integration",
       "description": "Integrate Google AdMob with banner ads on history screen and interstitial ads every 5 scans for the free tier.",
-      "status": "pending",
+      "status": "done",
       "dependencies": [
         7
       ],

@@ -203,6 +203,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
 
     if (!mounted) return;
 
+    // Show interstitial ad every N scans
+    final adService = ref.read(adServiceProvider);
+    await adService.incrementScanCount();
+
     // Defer setState to next frame so dialog teardown completes fully
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
