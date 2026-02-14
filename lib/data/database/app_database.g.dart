@@ -1407,6 +1407,18 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
     requiredDuringInsert: false,
     defaultValue: const Constant('other'),
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('\$'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1417,6 +1429,7 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
     tax,
     total,
     category,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1480,6 +1493,12 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
         category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -1521,6 +1540,10 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
         DriftSqlType.string,
         data['${effectivePrefix}category'],
       )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -1539,6 +1562,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
   final double? tax;
   final double? total;
   final String category;
+  final String currency;
   const Receipt({
     required this.id,
     required this.scanId,
@@ -1548,6 +1572,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     this.tax,
     this.total,
     required this.category,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1568,6 +1593,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       map['total'] = Variable<double>(total);
     }
     map['category'] = Variable<String>(category);
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -1587,6 +1613,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           ? const Value.absent()
           : Value(total),
       category: Value(category),
+      currency: Value(currency),
     );
   }
 
@@ -1604,6 +1631,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       tax: serializer.fromJson<double?>(json['tax']),
       total: serializer.fromJson<double?>(json['total']),
       category: serializer.fromJson<String>(json['category']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -1618,6 +1646,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       'tax': serializer.toJson<double?>(tax),
       'total': serializer.toJson<double?>(total),
       'category': serializer.toJson<String>(category),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -1630,6 +1659,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     Value<double?> tax = const Value.absent(),
     Value<double?> total = const Value.absent(),
     String? category,
+    String? currency,
   }) => Receipt(
     id: id ?? this.id,
     scanId: scanId ?? this.scanId,
@@ -1639,6 +1669,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     tax: tax.present ? tax.value : this.tax,
     total: total.present ? total.value : this.total,
     category: category ?? this.category,
+    currency: currency ?? this.currency,
   );
   Receipt copyWithCompanion(ReceiptsCompanion data) {
     return Receipt(
@@ -1652,6 +1683,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       tax: data.tax.present ? data.tax.value : this.tax,
       total: data.total.present ? data.total.value : this.total,
       category: data.category.present ? data.category.value : this.category,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -1665,7 +1697,8 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           ..write('subtotal: $subtotal, ')
           ..write('tax: $tax, ')
           ..write('total: $total, ')
-          ..write('category: $category')
+          ..write('category: $category, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
@@ -1680,6 +1713,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     tax,
     total,
     category,
+    currency,
   );
   @override
   bool operator ==(Object other) =>
@@ -1692,7 +1726,8 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           other.subtotal == this.subtotal &&
           other.tax == this.tax &&
           other.total == this.total &&
-          other.category == this.category);
+          other.category == this.category &&
+          other.currency == this.currency);
 }
 
 class ReceiptsCompanion extends UpdateCompanion<Receipt> {
@@ -1704,6 +1739,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
   final Value<double?> tax;
   final Value<double?> total;
   final Value<String> category;
+  final Value<String> currency;
   const ReceiptsCompanion({
     this.id = const Value.absent(),
     this.scanId = const Value.absent(),
@@ -1713,6 +1749,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     this.tax = const Value.absent(),
     this.total = const Value.absent(),
     this.category = const Value.absent(),
+    this.currency = const Value.absent(),
   });
   ReceiptsCompanion.insert({
     this.id = const Value.absent(),
@@ -1723,6 +1760,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     this.tax = const Value.absent(),
     this.total = const Value.absent(),
     this.category = const Value.absent(),
+    this.currency = const Value.absent(),
   }) : scanId = Value(scanId);
   static Insertable<Receipt> custom({
     Expression<int>? id,
@@ -1733,6 +1771,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     Expression<double>? tax,
     Expression<double>? total,
     Expression<String>? category,
+    Expression<String>? currency,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1743,6 +1782,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
       if (tax != null) 'tax': tax,
       if (total != null) 'total': total,
       if (category != null) 'category': category,
+      if (currency != null) 'currency': currency,
     });
   }
 
@@ -1755,6 +1795,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     Value<double?>? tax,
     Value<double?>? total,
     Value<String>? category,
+    Value<String>? currency,
   }) {
     return ReceiptsCompanion(
       id: id ?? this.id,
@@ -1765,6 +1806,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
       tax: tax ?? this.tax,
       total: total ?? this.total,
       category: category ?? this.category,
+      currency: currency ?? this.currency,
     );
   }
 
@@ -1795,6 +1837,9 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     if (category.present) {
       map['category'] = Variable<String>(category.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     return map;
   }
 
@@ -1808,7 +1853,8 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
           ..write('subtotal: $subtotal, ')
           ..write('tax: $tax, ')
           ..write('total: $total, ')
-          ..write('category: $category')
+          ..write('category: $category, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
@@ -4201,6 +4247,7 @@ typedef $$ReceiptsTableCreateCompanionBuilder =
       Value<double?> tax,
       Value<double?> total,
       Value<String> category,
+      Value<String> currency,
     });
 typedef $$ReceiptsTableUpdateCompanionBuilder =
     ReceiptsCompanion Function({
@@ -4212,6 +4259,7 @@ typedef $$ReceiptsTableUpdateCompanionBuilder =
       Value<double?> tax,
       Value<double?> total,
       Value<String> category,
+      Value<String> currency,
     });
 
 final class $$ReceiptsTableReferences
@@ -4296,6 +4344,11 @@ class $$ReceiptsTableFilterComposer
 
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4392,6 +4445,11 @@ class $$ReceiptsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ScansTableOrderingComposer get scanId {
     final $$ScansTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4447,6 +4505,9 @@ class $$ReceiptsTableAnnotationComposer
 
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   $$ScansTableAnnotationComposer get scanId {
     final $$ScansTableAnnotationComposer composer = $composerBuilder(
@@ -4533,6 +4594,7 @@ class $$ReceiptsTableTableManager
                 Value<double?> tax = const Value.absent(),
                 Value<double?> total = const Value.absent(),
                 Value<String> category = const Value.absent(),
+                Value<String> currency = const Value.absent(),
               }) => ReceiptsCompanion(
                 id: id,
                 scanId: scanId,
@@ -4542,6 +4604,7 @@ class $$ReceiptsTableTableManager
                 tax: tax,
                 total: total,
                 category: category,
+                currency: currency,
               ),
           createCompanionCallback:
               ({
@@ -4553,6 +4616,7 @@ class $$ReceiptsTableTableManager
                 Value<double?> tax = const Value.absent(),
                 Value<double?> total = const Value.absent(),
                 Value<String> category = const Value.absent(),
+                Value<String> currency = const Value.absent(),
               }) => ReceiptsCompanion.insert(
                 id: id,
                 scanId: scanId,
@@ -4562,6 +4626,7 @@ class $$ReceiptsTableTableManager
                 tax: tax,
                 total: total,
                 category: category,
+                currency: currency,
               ),
           withReferenceMapper: (p0) => p0
               .map(

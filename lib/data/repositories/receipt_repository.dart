@@ -18,6 +18,7 @@ class ReceiptRepository {
             tax: Value(receipt.tax),
             total: Value(receipt.total),
             category: Value(receipt.category.name),
+            currency: Value(receipt.currency),
           ),
         );
 
@@ -33,6 +34,22 @@ class ReceiptRepository {
     }
 
     return receiptId;
+  }
+
+  /// Upsert: saves a new receipt or updates existing one for the same scan.
+  Future<int> saveOrUpdateReceipt(Receipt receipt, {int? scanId}) async {
+    final effectiveScanId = scanId ?? receipt.scanId ?? 0;
+
+    // Check if receipt already exists for this scan
+    final existing = await getReceiptByScanId(effectiveScanId);
+    if (existing != null) {
+      final updated =
+          receipt.copyWith(id: existing.id, scanId: effectiveScanId);
+      await updateReceipt(updated);
+      return existing.id!;
+    }
+
+    return saveReceipt(receipt, scanId: scanId);
   }
 
   Future<Receipt?> getReceiptByScanId(int scanId) async {
@@ -77,6 +94,7 @@ class ReceiptRepository {
         tax: Value(receipt.tax),
         total: Value(receipt.total),
         category: Value(receipt.category.name),
+        currency: Value(receipt.currency),
       ),
     );
 
@@ -123,6 +141,7 @@ class ReceiptRepository {
         (c) => c.name == (row.category as String),
         orElse: () => ReceiptCategory.other,
       ),
+      currency: row.currency as String? ?? '\$',
     );
   }
 }

@@ -7,9 +7,11 @@ import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/services/receipt_parser.dart';
 
 class ReceiptViewScreen extends ConsumerStatefulWidget {
-  final ScanResult scanResult;
+  final ScanResult? scanResult;
+  final Receipt? existingReceipt;
 
-  const ReceiptViewScreen({super.key, required this.scanResult});
+  const ReceiptViewScreen({super.key, this.scanResult, this.existingReceipt})
+      : assert(scanResult != null || existingReceipt != null);
 
   @override
   ConsumerState<ReceiptViewScreen> createState() => _ReceiptViewScreenState();
@@ -29,8 +31,12 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
   @override
   void initState() {
     super.initState();
-    final parser = ReceiptParser();
-    _receipt = parser.parseReceipt(widget.scanResult.extractedText);
+    if (widget.existingReceipt != null) {
+      _receipt = widget.existingReceipt!;
+    } else {
+      final parser = ReceiptParser();
+      _receipt = parser.parseReceipt(widget.scanResult!.extractedText);
+    }
 
     _storeController = TextEditingController(text: _receipt.storeName);
     _dateController = TextEditingController(
@@ -92,6 +98,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
       tax: double.tryParse(_taxController.text),
       total: double.tryParse(_totalController.text),
       category: _selectedCategory,
+      currency: _receipt.currency,
     );
   }
 
@@ -112,20 +119,39 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
 
   Future<void> _saveReceipt() async {
     final receipt = _buildReceipt();
-    final scanRepo = await ref.read(scanRepositoryProvider.future);
     final receiptRepo = await ref.read(receiptRepositoryProvider.future);
     if (!mounted) return;
 
-    // Save the scan first if needed
-    final scanId = await scanRepo.saveScan(widget.scanResult);
-    await receiptRepo.saveReceipt(receipt, scanId: scanId);
+    if (widget.existingReceipt != null && widget.existingReceipt!.id != null) {
+      // Editing an existing receipt
+      final updated = receipt.copyWith(
+        id: widget.existingReceipt!.id,
+        scanId: widget.existingReceipt!.scanId,
+      );
+      await receiptRepo.updateReceipt(updated);
+    } else {
+      // New receipt from scan
+      final scanRepo = await ref.read(scanRepositoryProvider.future);
+      if (!mounted) return;
+
+      int scanId;
+      final existingId = widget.scanResult!.id;
+      final parsedId = int.tryParse(existingId);
+      if (parsedId != null && parsedId > 0) {
+        scanId = parsedId;
+      } else {
+        scanId = await scanRepo.saveScan(widget.scanResult!);
+      }
+
+      await receiptRepo.saveOrUpdateReceipt(receipt, scanId: scanId);
+    }
 
     if (!mounted) return;
     setState(() => _isSaved = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Receipt saved'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(_isSaved ? 'Receipt updated' : 'Receipt saved'),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

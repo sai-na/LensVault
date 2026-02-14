@@ -11,6 +11,8 @@ import 'package:lens_vault/presentation/screens/onboarding_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
 import 'package:lens_vault/presentation/screens/project_detail_screen.dart';
 import 'package:lens_vault/presentation/screens/qr_generator_screen.dart';
+import 'package:lens_vault/domain/entities/receipt.dart';
+import 'package:lens_vault/presentation/screens/receipt_detail_screen.dart';
 import 'package:lens_vault/presentation/screens/receipt_view_screen.dart';
 import 'package:lens_vault/presentation/screens/results_screen.dart';
 import 'package:lens_vault/presentation/screens/handwriting_screen.dart';
@@ -67,8 +69,18 @@ GoRouter createRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/receipt',
         builder: (context, state) {
-          final scanResult = state.extra as ScanResult;
-          return ReceiptViewScreen(scanResult: scanResult);
+          final extra = state.extra;
+          if (extra is Receipt) {
+            return ReceiptViewScreen(existingReceipt: extra);
+          }
+          return ReceiptViewScreen(scanResult: extra as ScanResult);
+        },
+      ),
+      GoRoute(
+        path: '/receipt-detail/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return ReceiptDetailScreen(receiptId: id);
         },
       ),
       GoRoute(

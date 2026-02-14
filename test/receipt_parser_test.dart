@@ -124,6 +124,154 @@ Total \$1.00
       expect(receipt.date, isNotNull);
       expect(receipt.date!.year, 2026);
     });
+
+    test('parses multi-line items (name on one line, price on next)', () {
+      const text = '''
+GROCERY STORE
+01/10/2026
+
+Organic Milk
+\$4.99
+Whole Wheat Bread
+\$3.49
+Fresh Eggs
+\$5.29
+
+Total
+\$13.77
+''';
+      final receipt = parser.parseReceipt(text);
+
+      expect(receipt.storeName, contains('GROCERY'));
+      expect(receipt.items, hasLength(3));
+      expect(receipt.items[0].name, contains('Organic Milk'));
+      expect(receipt.items[0].price, 4.99);
+      expect(receipt.items[1].name, contains('Wheat Bread'));
+      expect(receipt.items[2].name, contains('Fresh Eggs'));
+      expect(receipt.total, 13.77);
+    });
+
+    test('parses multi-line total (keyword on one line, amount on next)', () {
+      const text = '''
+STORE
+Item One \$5.00
+Item Two \$3.00
+Subtotal
+\$8.00
+Tax
+\$0.64
+Total
+\$8.64
+''';
+      final receipt = parser.parseReceipt(text);
+
+      expect(receipt.subtotal, 8.00);
+      expect(receipt.tax, 0.64);
+      expect(receipt.total, 8.64);
+    });
+
+    test('parses prices with commas', () {
+      const text = '''
+ELECTRONICS STORE
+01/05/2026
+
+Laptop           \$1,299.99
+Monitor          \$549.00
+
+Total            \$1,848.99
+''';
+      final receipt = parser.parseReceipt(text);
+
+      expect(receipt.items, hasLength(2));
+      expect(receipt.items[0].price, 1299.99);
+      expect(receipt.items[1].price, 549.00);
+      expect(receipt.total, 1848.99);
+    });
+
+    test('parses suffix quantity (Item x2)', () {
+      const text = '''
+STORE
+01/01/2026
+
+Towel x2         \$9.99
+Soap x3          \$4.50
+
+Total            \$14.49
+''';
+      final receipt = parser.parseReceipt(text);
+
+      expect(receipt.items, hasLength(2));
+      expect(receipt.items[0].name, 'Towel');
+      expect(receipt.items[0].quantity, 2);
+      expect(receipt.items[1].name, 'Soap');
+      expect(receipt.items[1].quantity, 3);
+    });
+
+    test('parses parenthetical quantity (qty: N)', () {
+      const text = '''
+STORE
+Napkins (qty: 4)  \$2.00
+Cups (qty: 2)     \$3.00
+Total             \$5.00
+''';
+      final receipt = parser.parseReceipt(text);
+
+      expect(receipt.items, hasLength(2));
+      expect(receipt.items[0].name, 'Napkins');
+      expect(receipt.items[0].quantity, 4);
+      expect(receipt.items[1].name, 'Cups');
+      expect(receipt.items[1].quantity, 2);
+    });
+
+    test('detects USD currency from dollar signs', () {
+      const text = '''
+STORE
+Item \$5.00
+Total \$5.00
+''';
+      final receipt = parser.parseReceipt(text);
+      expect(receipt.currency, '\$');
+    });
+
+    test('detects Euro currency', () {
+      const text = '''
+STORE
+Item €5.00
+Total €5.00
+''';
+      final receipt = parser.parseReceipt(text);
+      expect(receipt.currency, '€');
+    });
+
+    test('detects INR currency from rupee symbol', () {
+      const text = '''
+STORE
+Item ₹500.00
+Total ₹500.00
+''';
+      final receipt = parser.parseReceipt(text);
+      expect(receipt.currency, '₹');
+    });
+
+    test('detects GBP currency from pound symbol', () {
+      const text = '''
+STORE
+Item £10.00
+Total £10.00
+''';
+      final receipt = parser.parseReceipt(text);
+      expect(receipt.currency, '£');
+    });
+
+    test('defaults to dollar when no currency symbol found', () {
+      const text = '''
+STORE
+Item 5.00
+Total 5.00
+''';
+      final receipt = parser.parseReceipt(text);
+      expect(receipt.currency, '\$');
+    });
   });
 
   group('looksLikeReceipt', () {

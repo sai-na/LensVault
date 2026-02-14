@@ -42,6 +42,8 @@ class Receipts extends Table {
   RealColumn get total => real().nullable()();
   TextColumn get category =>
       text().withDefault(const Constant('other'))();
+  TextColumn get currency =>
+      text().withDefault(const Constant('\$'))();
 }
 
 class ReceiptItems extends Table {
@@ -84,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +145,13 @@ class AppDatabase extends _$AppDatabase {
             if (!await _columnExists('projects', 'folder_id')) {
               await customStatement(
                 'ALTER TABLE projects ADD COLUMN folder_id INTEGER REFERENCES folders(id)',
+              );
+            }
+          }
+          if (from < 10) {
+            if (!await _columnExists('receipts', 'currency')) {
+              await customStatement(
+                "ALTER TABLE receipts ADD COLUMN currency TEXT NOT NULL DEFAULT '\$'",
               );
             }
           }

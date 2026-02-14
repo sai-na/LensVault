@@ -76,6 +76,7 @@ void main() {
       expect(find.text('\$40.00'), findsOneWidget); // total
       expect(find.text('2'), findsOneWidget); // receipt count
       expect(find.text('\$20.00'), findsOneWidget); // avg
+      expect(find.text('\$25.50'), findsWidgets); // highest + top stores
     });
 
     testWidgets('shows date range filter chips', (tester) async {
@@ -149,6 +150,67 @@ void main() {
       expect(find.text('Walmart'), findsOneWidget);
       expect(find.text('Target'), findsOneWidget);
       expect(find.text('Top Stores'), findsOneWidget);
+    });
+
+    testWidgets('shows Overview and Receipts tabs', (tester) async {
+      final fakeRepo = FakeReceiptRepository([
+        Receipt(
+          id: 1,
+          scanId: 1,
+          storeName: 'Test',
+          date: DateTime.now(),
+          total: 10.0,
+          category: ReceiptCategory.other,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider
+                .overrideWith((ref) => Future.value(fakeRepo)),
+          ],
+          child: const MaterialApp(
+            home: SpendingDashboardScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Receipts'), findsWidgets); // tab + summary label
+    });
+
+    testWidgets('shows category filter chips', (tester) async {
+      final fakeRepo = FakeReceiptRepository([
+        Receipt(
+          id: 1,
+          scanId: 1,
+          storeName: 'Test',
+          date: DateTime.now(),
+          total: 10.0,
+          category: ReceiptCategory.other,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider
+                .overrideWith((ref) => Future.value(fakeRepo)),
+          ],
+          child: const MaterialApp(
+            home: SpendingDashboardScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.text('Dining'), findsOneWidget);
+      expect(find.text('Shopping'), findsOneWidget);
     });
   });
 }

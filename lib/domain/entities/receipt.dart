@@ -32,6 +32,7 @@ class Receipt {
   final double? tax;
   final double? total;
   final ReceiptCategory category;
+  final String currency;
 
   const Receipt({
     this.id,
@@ -43,6 +44,7 @@ class Receipt {
     this.tax,
     this.total,
     this.category = ReceiptCategory.other,
+    this.currency = '\$',
   });
 
   double get calculatedTotal =>
@@ -58,6 +60,7 @@ class Receipt {
     double? tax,
     double? total,
     ReceiptCategory? category,
+    String? currency,
   }) {
     return Receipt(
       id: id ?? this.id,
@@ -69,6 +72,7 @@ class Receipt {
       tax: tax ?? this.tax,
       total: total ?? this.total,
       category: category ?? this.category,
+      currency: currency ?? this.currency,
     );
   }
 }
