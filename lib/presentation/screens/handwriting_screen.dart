@@ -245,19 +245,33 @@ class _HandwritingScreenState extends ConsumerState<HandwritingScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: GestureDetector(
-                    onPanStart: _onPanStart,
-                    onPanUpdate: _onPanUpdate,
-                    onPanEnd: _onPanEnd,
-                    child: CustomPaint(
-                      key: const ValueKey('drawing_canvas'),
-                      painter: _StrokePainter(
-                        strokes: _strokes,
-                        currentStroke: _currentStroke,
-                        color: theme.colorScheme.primary,
+                  child: Stack(
+                    children: [
+                      GestureDetector(
+                        onPanStart: _onPanStart,
+                        onPanUpdate: _onPanUpdate,
+                        onPanEnd: _onPanEnd,
+                        child: CustomPaint(
+                          key: const ValueKey('drawing_canvas'),
+                          painter: _StrokePainter(
+                            strokes: _strokes,
+                            currentStroke: _currentStroke,
+                            color: theme.colorScheme.primary,
+                          ),
+                          size: Size.infinite,
+                        ),
                       ),
-                      size: Size.infinite,
-                    ),
+                      if (_strokes.isEmpty && _currentStroke == null)
+                        Center(
+                          child: Text(
+                            'Write here',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

@@ -99,6 +99,11 @@ class ScanRepository {
     return row == null ? null : _toScanResult(row);
   }
 
+  Future<void> updateScanText(int id, String text) async {
+    await (_db.update(_db.scans)..where((t) => t.id.equals(id)))
+        .write(ScansCompanion(extractedText: Value(text)));
+  }
+
   Future<void> deleteScan(int id) async {
     final scan = await getScanById(id);
     if (scan != null) {

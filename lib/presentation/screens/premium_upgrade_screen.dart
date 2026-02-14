@@ -53,6 +53,13 @@ class _PremiumUpgradeScreenState extends ConsumerState<PremiumUpgradeScreen> {
       _products = products
         ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
       _isLoading = false;
+      // Pre-select best value (lifetime) plan
+      if (_products.isNotEmpty) {
+        final lifetime = _products
+            .where((p) => p.id.contains('lifetime'))
+            .firstOrNull;
+        _selectedProductId = lifetime?.id ?? _products.last.id;
+      }
     });
   }
 

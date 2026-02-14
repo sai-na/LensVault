@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
+import 'package:lens_vault/services/image_encryption_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -10,6 +12,21 @@ import 'package:pdf/widgets.dart' as pw;
 enum PdfExportMode { imagesOnly, textOnly, both, searchable }
 
 class ExportService {
+  final ImageEncryptionService? _encryptionService;
+
+  ExportService({ImageEncryptionService? encryptionService})
+      : _encryptionService = encryptionService;
+
+  /// Read image bytes, decrypting if needed.
+  Future<Uint8List?> _readImageBytes(String imagePath) async {
+    if (ImageEncryptionService.isEncrypted(imagePath)) {
+      if (_encryptionService == null) return null;
+      return _encryptionService.decryptImage(imagePath);
+    }
+    final file = File(imagePath);
+    if (!file.existsSync()) return null;
+    return file.readAsBytes();
+  }
   /// Export a Project as PDF (existing functionality).
   Future<String> exportAsPdf(Project project, PdfExportMode mode) async {
     final pdf = pw.Document(
@@ -19,7 +36,7 @@ class ExportService {
     );
 
     for (final scan in project.scans) {
-      _addPage(pdf, scan, mode);
+      await _addPage(pdf, scan, mode);
     }
 
     if (project.scans.isEmpty) {
@@ -51,7 +68,7 @@ class ExportService {
     );
 
     for (final scan in results) {
-      _addPage(pdf, scan, mode);
+      await _addPage(pdf, scan, mode);
     }
 
     if (results.isEmpty) {
@@ -107,30 +124,28 @@ class ExportService {
     return file.path;
   }
 
-  void _addPage(pw.Document pdf, ScanResult scan, PdfExportMode mode) {
+  Future<void> _addPage(pw.Document pdf, ScanResult scan, PdfExportMode mode) async {
     switch (mode) {
       case PdfExportMode.imagesOnly:
-        _addImagePage(pdf, scan.imagePath);
+        await _addImagePage(pdf, scan.imagePath);
       case PdfExportMode.textOnly:
         _addTextPage(pdf, scan.extractedText);
       case PdfExportMode.both:
-        _addCombinedPage(pdf, scan.imagePath, scan.extractedText);
+        await _addCombinedPage(pdf, scan.imagePath, scan.extractedText);
       case PdfExportMode.searchable:
-        _addSearchablePage(pdf, scan);
+        await _addSearchablePage(pdf, scan);
     }
   }
 
   /// Creates a searchable PDF page with the image as background
   /// and an invisible text layer overlaid for search/copy.
-  void _addSearchablePage(pw.Document pdf, ScanResult scan) {
-    final file = File(scan.imagePath);
-    if (!file.existsSync()) {
-      // Fallback to text-only if image missing
+  Future<void> _addSearchablePage(pw.Document pdf, ScanResult scan) async {
+    final imageBytes = await _readImageBytes(scan.imagePath);
+    if (imageBytes == null) {
       _addTextPage(pdf, scan.extractedText);
       return;
     }
 
-    final imageBytes = file.readAsBytesSync();
     final image = pw.MemoryImage(imageBytes);
 
     pdf.addPage(pw.Page(
@@ -222,11 +237,10 @@ class ExportService {
     return (sizePerLine * 0.7).clamp(4.0, 24.0);
   }
 
-  void _addImagePage(pw.Document pdf, String imagePath) {
-    final file = File(imagePath);
-    if (!file.existsSync()) return;
+  Future<void> _addImagePage(pw.Document pdf, String imagePath) async {
+    final imageBytes = await _readImageBytes(imagePath);
+    if (imageBytes == null) return;
 
-    final imageBytes = file.readAsBytesSync();
     final image = pw.MemoryImage(imageBytes);
 
     pdf.addPage(pw.Page(
@@ -253,11 +267,11 @@ class ExportService {
     ));
   }
 
-  void _addCombinedPage(pw.Document pdf, String imagePath, String text) {
-    final file = File(imagePath);
+  Future<void> _addCombinedPage(pw.Document pdf, String imagePath, String text) async {
+    final imageBytes = await _readImageBytes(imagePath);
     pw.ImageProvider? image;
-    if (file.existsSync()) {
-      image = pw.MemoryImage(file.readAsBytesSync());
+    if (imageBytes != null) {
+      image = pw.MemoryImage(imageBytes);
     }
 
     pdf.addPage(pw.MultiPage(

@@ -26,12 +26,23 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
   TranslateLanguage _targetLanguage = TranslateLanguage.spanish;
   bool _isTranslating = false;
   bool _isDownloading = false;
+  bool _modelsReady = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _sourceController = TextEditingController(text: widget.initialText ?? '');
+    _checkModels();
+  }
+
+  Future<void> _checkModels() async {
+    final service = ref.read(translationServiceProvider);
+    final srcReady = await service.isModelDownloaded(_sourceLanguage);
+    final tgtReady = await service.isModelDownloaded(_targetLanguage);
+    if (mounted) {
+      setState(() => _modelsReady = srcReady && tgtReady);
+    }
   }
 
   @override
@@ -203,8 +214,10 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
                     label: 'From',
                     value: _sourceLanguage,
                     languages: languages,
-                    onChanged: (lang) =>
-                        setState(() => _sourceLanguage = lang),
+                    onChanged: (lang) {
+                      setState(() => _sourceLanguage = lang);
+                      _checkModels();
+                    },
                   ),
                 ),
                 Padding(
@@ -222,8 +235,10 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
                     label: 'To',
                     value: _targetLanguage,
                     languages: languages,
-                    onChanged: (lang) =>
-                        setState(() => _targetLanguage = lang),
+                    onChanged: (lang) {
+                      setState(() => _targetLanguage = lang);
+                      _checkModels();
+                    },
                   ),
                 ),
               ],
@@ -245,6 +260,35 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // Model download hint
+            if (!_modelsReady && !_isDownloading)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  color: theme.colorScheme.secondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        Icon(Icons.download,
+                            size: 20,
+                            color: theme.colorScheme.onSecondaryContainer),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Language models need to be downloaded for offline use',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
 
             // Translate button
             FilledButton.icon(

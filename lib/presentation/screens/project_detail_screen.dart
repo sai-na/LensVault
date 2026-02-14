@@ -188,6 +188,42 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
   }
 
+  Future<void> _renameProject(Project project) async {
+    final controller = TextEditingController(text: project.name);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename Project'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Project name',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (newName != null && newName.isNotEmpty && newName != project.name && mounted) {
+      final repo = await ref.read(projectRepositoryProvider.future);
+      await repo.renameProject(project.id, newName);
+      _loadProject();
+    }
+  }
+
   Future<void> _deleteProject() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -278,14 +314,24 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
 
     _showLoadingSnackbar('Generating PDF...');
 
-    final exportService = ExportService();
-    final path = await exportService.exportAsPdf(project, mode);
+    try {
+      final encService = ref.read(imageEncryptionServiceProvider);
+      final exportService = ExportService(encryptionService: encService);
+      final path = await exportService.exportAsPdf(project, mode);
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(path)]),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(path)]),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Export failed: $e')),
+        );
+      }
     }
   }
 
@@ -293,13 +339,21 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final project = _project;
     if (project == null) return;
 
-    final exportService = ExportService();
-    final path = await exportService.exportAsTxt(project);
+    try {
+      final exportService = ExportService();
+      final path = await exportService.exportAsTxt(project);
 
-    if (mounted) {
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(path)]),
-      );
+      if (mounted) {
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(path)]),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Export failed: $e')),
+        );
+      }
     }
   }
 
@@ -343,8 +397,17 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(project.name),
+        title: GestureDetector(
+          onTap: () => _renameProject(project),
+          child: Text(project.name),
+        ),
         actions: [
+          IconButton(
+            key: const ValueKey('rename_button'),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Rename',
+            onPressed: () => _renameProject(project),
+          ),
           if (project.scans.length > 1)
             IconButton(
               key: const ValueKey('reorder_button'),

@@ -107,7 +107,9 @@ final imageEncryptionServiceProvider = Provider<ImageEncryptionService>(
 );
 
 final exportServiceProvider = Provider<ExportService>(
-  (ref) => ExportService(),
+  (ref) => ExportService(
+    encryptionService: ref.read(imageEncryptionServiceProvider),
+  ),
 );
 
 final vaultServiceProvider = Provider<VaultService>(

@@ -168,6 +168,26 @@ class FolderDetailScreen extends ConsumerWidget {
         SnackBar(content: Text('Moved "${project.name}" to ${folder.name}')),
       );
     } else if (action == 'remove') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Remove from folder?'),
+          content: Text(
+            '"${project.name}" will be moved to your main library.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
       await projectRepo.moveProjectToFolder(project.id, null);
       if (!context.mounted) return;
       ref.invalidate(folderProjectsProvider(currentFolderId));
