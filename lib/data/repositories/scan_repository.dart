@@ -239,6 +239,7 @@ class ScanRepository {
         (e) => e.name == row.scanType,
         orElse: () => ScanType.document,
       ),
+      projectId: row.projectId,
     );
   }
 }

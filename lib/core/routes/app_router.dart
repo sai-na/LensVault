@@ -5,7 +5,6 @@ import 'package:lens_vault/presentation/screens/business_card_view_screen.dart';
 import 'package:lens_vault/presentation/screens/camera_screen.dart';
 import 'package:lens_vault/presentation/screens/folder_detail_screen.dart';
 import 'package:lens_vault/presentation/screens/folders_screen.dart';
-import 'package:lens_vault/presentation/screens/history_screen.dart';
 import 'package:lens_vault/presentation/screens/home_screen.dart';
 import 'package:lens_vault/presentation/screens/onboarding_screen.dart';
 import 'package:lens_vault/presentation/screens/preview_screen.dart';
@@ -22,6 +21,7 @@ import 'package:lens_vault/presentation/screens/translate_screen.dart';
 import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/presentation/screens/table_view_screen.dart';
 import 'package:lens_vault/presentation/screens/premium_upgrade_screen.dart';
+import 'package:lens_vault/presentation/screens/settings_screen.dart';
 import 'package:lens_vault/presentation/screens/spending_dashboard_screen.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 
@@ -37,11 +37,7 @@ GoRouter createRouter({String initialLocation = '/'}) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),
-      GoRoute(
-        path: '/history',
-        builder: (context, state) => const HistoryScreen(),
-      ),
-      GoRoute(
+GoRoute(
         path: '/camera',
         builder: (context, state) => const CameraScreen(),
       ),
@@ -141,6 +137,10 @@ GoRouter createRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/spending',
         builder: (context, state) => const SpendingDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/vault-auth',

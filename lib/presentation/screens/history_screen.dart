@@ -53,9 +53,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               onTap: () => Navigator.pop(context, 'move'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete, color: Colors.red),
-              title: const Text('Delete Project',
-                  style: TextStyle(color: Colors.red)),
+              leading: Icon(Icons.delete,
+                  color: Theme.of(context).colorScheme.error),
+              title: Text('Delete Project',
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.error)),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
           ],
@@ -100,6 +102,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             child: const Text('Delete'),
           ),
         ],

@@ -23,6 +23,7 @@ class ScanResult {
   final List<OcrTextBlock> textBlocks;
   final DateTime createdAt;
   final ScanType scanType;
+  final int? projectId;
 
   const ScanResult({
     required this.id,
@@ -31,6 +32,7 @@ class ScanResult {
     required this.textBlocks,
     required this.createdAt,
     this.scanType = ScanType.document,
+    this.projectId,
   });
 
   bool get hasText => extractedText.isNotEmpty;

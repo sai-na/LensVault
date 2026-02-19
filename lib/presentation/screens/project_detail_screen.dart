@@ -8,6 +8,7 @@ import 'package:lens_vault/presentation/providers/scanner_provider.dart';
 import 'package:lens_vault/presentation/screens/page_reorder_screen.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:lens_vault/services/export_service.dart';
+import 'package:lens_vault/presentation/providers/settings_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
@@ -69,6 +70,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       }
 
       if (mounted) {
+        triggerFeedback(ref, heavy: true);
         setState(() => _isAddingPages = false);
         await _loadProject();
         if (mounted) {
@@ -104,6 +106,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -113,6 +118,27 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     if (confirmed == true && mounted) {
       final scanRepo = await ref.read(scanRepositoryProvider.future);
       await scanRepo.deleteScan(int.parse(scan.id));
+
+      // If no pages remain, delete the project and go back
+      final repo = await ref.read(projectRepositoryProvider.future);
+      final updated = await repo.getProjectWithScans(widget.projectId);
+      if (updated == null || updated.scanCount == 0) {
+        final folderId = _project?.folderId;
+        await repo.deleteProject(widget.projectId);
+        if (folderId != null) {
+          ref.invalidate(folderProjectsProvider(folderId));
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Last page deleted — project removed'),
+            ),
+          );
+          context.pop();
+        }
+        return;
+      }
+
       await _loadProject();
     }
   }
@@ -239,6 +265,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -246,8 +275,12 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
 
     if (confirmed == true && mounted) {
+      final folderId = _project?.folderId;
       final repo = await ref.read(projectRepositoryProvider.future);
       await repo.deleteProject(widget.projectId);
+      if (folderId != null) {
+        ref.invalidate(folderProjectsProvider(folderId));
+      }
       if (mounted) context.pop();
     }
   }

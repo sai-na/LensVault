@@ -9,6 +9,7 @@ import 'package:lens_vault/domain/entities/project.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
+import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
 import 'package:lens_vault/presentation/widgets/folder_picker_sheet.dart';
 
 final _folderScansProvider =
@@ -44,6 +45,35 @@ class FolderDetailScreen extends ConsumerWidget {
           error: (_, __) => const Text('Folder'),
           data: (folder) => Text(folder?.name ?? 'Folder'),
         ),
+        actions: [
+          if (folderAsync.valueOrNull?.isVault == true)
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'change_pin') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const VaultAuthScreen(
+                        mode: VaultAuthMode.changePin,
+                      ),
+                    ),
+                  );
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'change_pin',
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_reset, size: 20),
+                      SizedBox(width: 12),
+                      Text('Change PIN'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
       body: _buildBody(context, ref, projectsAsync, scansAsync, theme),
     );

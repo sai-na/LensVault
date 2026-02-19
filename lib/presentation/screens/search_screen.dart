@@ -51,8 +51,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() => _isSearching = true);
 
     final db = await ref.read(appDatabaseProvider.future);
+    final vaultId = await ref.read(vaultFolderIdProvider.future);
     final repo = ScanRepository(db);
-    final results = await repo.searchScans(q);
+    final results = await repo.searchScans(q, excludeFolderId: vaultId);
 
     if (!mounted) return;
     setState(() {
@@ -166,7 +167,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         return _SearchResultTile(
           scan: scan,
           query: query,
-          onTap: () => context.push('/results', extra: [scan]),
+          onTap: () {
+            if (scan.projectId != null) {
+              context.push('/project/${scan.projectId}');
+            } else {
+              context.push('/results', extra: [scan]);
+            }
+          },
         );
       },
     );

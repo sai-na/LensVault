@@ -1,14 +1,62 @@
 import 'package:flutter/material.dart';
-import 'package:lens_vault/services/clipboard_service.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:lens_vault/services/barcode_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class BarcodeResultScreen extends StatelessWidget {
+class BarcodeResultScreen extends StatefulWidget {
   final BarcodeResult result;
 
   const BarcodeResultScreen({super.key, required this.result});
+
+  @override
+  State<BarcodeResultScreen> createState() => _BarcodeResultScreenState();
+}
+
+class _BarcodeResultScreenState extends State<BarcodeResultScreen> {
+  BarcodeResult get result => widget.result;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoOpenLink());
+  }
+
+  Future<void> _autoOpenLink() async {
+    final uri = _getLaunchableUri();
+    if (uri != null) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        // App not installed or scheme not supported — user can still see result
+      }
+    }
+  }
+
+  Uri? _getLaunchableUri() {
+    switch (result.type) {
+      case BarcodeType.url:
+        return Uri.tryParse(result.url ?? result.rawValue);
+      case BarcodeType.phone:
+        return Uri.tryParse('tel:${result.phone ?? result.rawValue}');
+      case BarcodeType.email:
+        final uri = StringBuffer('mailto:${result.email ?? result.rawValue}');
+        if (result.emailSubject != null) {
+          uri.write('?subject=${Uri.encodeComponent(result.emailSubject!)}');
+        }
+        return Uri.tryParse(uri.toString());
+      case BarcodeType.sms:
+        return Uri.tryParse('sms:${result.phone ?? result.rawValue}');
+      default:
+        // Check if rawValue itself is a launchable URI (e.g., upi://pay)
+        final raw = result.rawValue;
+        if (raw.contains('://')) {
+          return Uri.tryParse(raw);
+        }
+        return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,12 +71,11 @@ class BarcodeResultScreen extends StatelessWidget {
             icon: const Icon(Icons.copy),
             tooltip: 'Copy',
             onPressed: () async {
-              final msg =
-                  await ClipboardService.copyWithAutoClear(result.rawValue);
+              await Clipboard.setData(ClipboardData(text: result.rawValue));
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(msg),
+                const SnackBar(
+                  content: Text('Copied to clipboard'),
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -222,12 +269,11 @@ class BarcodeResultScreen extends StatelessWidget {
           label: 'Copy Wi-Fi Password',
           onPressed: () async {
             if (result.wifiPassword != null) {
-              final msg = await ClipboardService.copyWithAutoClear(
-                  result.wifiPassword!);
+              await Clipboard.setData(ClipboardData(text: result.wifiPassword!));
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(msg),
+                const SnackBar(
+                  content: Text('Copied to clipboard'),
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -244,12 +290,11 @@ class BarcodeResultScreen extends StatelessWidget {
       icon: Icons.copy,
       label: 'Copy to Clipboard',
       onPressed: () async {
-        final msg =
-            await ClipboardService.copyWithAutoClear(result.rawValue);
+        await Clipboard.setData(ClipboardData(text: result.rawValue));
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
+          const SnackBar(
+            content: Text('Copied to clipboard'),
             duration: const Duration(seconds: 2),
           ),
         );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lens_vault/services/clipboard_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lens_vault/presentation/providers/settings_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
@@ -153,7 +154,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                               decoration: BoxDecoration(
                                 color: isActive
                                     ? theme.colorScheme.primary
-                                    : Colors.black54,
+                                    : theme.colorScheme.surface
+                                        .withValues(alpha: 0.85),
                                 borderRadius: const BorderRadius.only(
                                   bottomLeft: Radius.circular(6),
                                   bottomRight: Radius.circular(6),
@@ -162,8 +164,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                               child: Text(
                                 '${i + 1}',
                                 textAlign: TextAlign.center,
-                                style: theme.textTheme.labelSmall
-                                    ?.copyWith(color: Colors.white),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: isActive
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurface,
+                                ),
                               ),
                             ),
                           ),
@@ -201,11 +206,12 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   }
 
   Future<void> _copyAllText() async {
-    final msg = await ClipboardService.copyWithAutoClear(_combinedText);
+    triggerFeedback(ref);
+    await Clipboard.setData(ClipboardData(text: _combinedText));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
+      const SnackBar(
+        content: Text('Copied to clipboard'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -246,10 +252,13 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       ));
     }
 
+    final pdfMargin = ref.read(pdfMarginProvider).toDouble();
+
     try {
       final path = await exportService.exportScanResultsAsPdf(
         results,
         mode: mode,
+        margin: pdfMargin,
       );
       if (!mounted) return;
 
@@ -319,6 +328,13 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
     final projectId = await projectRepo.createProject(name);
 
+    // Auto-assign to "All Scans" folder
+    final folderRepo = await ref.read(folderRepositoryProvider.future);
+    final allScansFolder = await folderRepo.getAllScansFolder();
+    if (allScansFolder != null) {
+      await projectRepo.moveProjectToFolder(projectId, allScansFolder.id);
+    }
+
     for (var i = 0; i < widget.results.length; i++) {
       final result = widget.results[i];
       final updatedResult = ScanResult(
@@ -337,13 +353,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     // Offer to move to a folder
     final folder = await showFolderPickerSheet(context, ref);
     if (folder != null) {
-      final folderRepo = await ref.read(folderRepositoryProvider.future);
-      final scanRepo2 = await ref.read(scanRepositoryProvider.future);
-      final scans = await scanRepo2.getScansByProject(projectId);
-      final scanIds = scans.map((s) => int.parse(s.id)).toList();
-      if (scanIds.isNotEmpty) {
-        await folderRepo.moveBatchToFolder(scanIds, folder.id);
-      }
+      final projectRepo2 = await ref.read(projectRepositoryProvider.future);
+      await projectRepo2.moveProjectToFolder(projectId, folder.id);
     }
     if (!mounted) return;
 
@@ -353,6 +364,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     // Show interstitial ad every N scans
     final adService = ref.read(adServiceProvider);
     await adService.incrementScanCount();
+
+    triggerFeedback(ref, heavy: true);
 
     // Defer setState to next frame so dialog teardown completes fully
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -384,8 +397,12 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                        'Page ${_currentTab + 1} of ${widget.results.length}'),
+                    Flexible(
+                      child: Text(
+                        'Page ${_currentTab + 1} of ${widget.results.length}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     const SizedBox(width: 4),
                     Icon(Icons.grid_view,
                         size: 18,
@@ -482,6 +499,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
               controller: _pageController,
               itemCount: widget.results.length,
               onPageChanged: _onPageChanged,
+              physics: _isSplitView
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               itemBuilder: (context, i) => _ResultPageView(
                 result: widget.results[i],
                 textController: _textControllers[i],
@@ -495,7 +515,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
             ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -517,7 +537,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                         margin: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 6),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isActive
                                 ? theme.colorScheme.primary
@@ -526,7 +546,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                           ),
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(6),
                           child: EncryptedImage(
                             imagePath: widget.results[i].imagePath,
                             fit: BoxFit.cover,
@@ -542,8 +562,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                 _looksLikeTable ||
                 _combinedText.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Wrap(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                   spacing: 8,
                   children: [
                     if (_looksLikeReceipt)
@@ -632,6 +654,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                       ),
                   ],
                 ),
+                ),
               ),
             Text(
               '$_totalWords words extracted',
@@ -649,13 +672,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 }
 
 void _showFullScreenImage(BuildContext context, String imagePath) {
+  final theme = Theme.of(context);
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: theme.colorScheme.scrim,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          iconTheme: const IconThemeData(color: Colors.white),
+          iconTheme: IconThemeData(color: theme.colorScheme.onInverseSurface),
         ),
         body: Center(
           child: InteractiveViewer(
@@ -725,12 +749,13 @@ class _ResultPageView extends StatelessWidget {
       children: [
         Expanded(
           flex: 2,
-          child: GestureDetector(
-            onTap: () => _showFullScreenImage(context, result.imagePath),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: InteractiveViewer(
+                minScale: 1.0,
+                maxScale: 4.0,
                 child: EncryptedImage(
                   imagePath: result.imagePath,
                   width: double.infinity,

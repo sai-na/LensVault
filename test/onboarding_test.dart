@@ -20,11 +20,9 @@ void main() {
     testWidgets('renders first slide with correct content', (tester) async {
       await tester.pumpWidget(buildOnboarding());
 
-      expect(find.text('Scan Anything'), findsOneWidget);
+      expect(find.text('Welcome to LensVault'), findsOneWidget);
       expect(
-        find.text(
-          'Capture and digitize documents, receipts, business cards, and more with your camera.',
-        ),
+        find.textContaining('Everything stays on your device'),
         findsOneWidget,
       );
       expect(find.text('Skip'), findsOneWidget);
@@ -34,60 +32,44 @@ void main() {
     testWidgets('swiping shows second slide', (tester) async {
       await tester.pumpWidget(buildOnboarding());
 
-      // Swipe left to go to page 2
       await tester.drag(find.byType(PageView), const Offset(-400, 0));
       await tester.pumpAndSettle();
 
-      expect(find.text('Stay Organized'), findsOneWidget);
-      expect(
-        find.text(
-          'Create folders, add tags, and use full-text search to find your scans instantly.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Scan Documents, Receipts & Cards'), findsOneWidget);
     });
 
-    testWidgets('swiping to last page shows Get Started button',
+    testWidgets('swiping to last page shows Get Started and hides Skip',
         (tester) async {
       await tester.pumpWidget(buildOnboarding());
 
-      // Swipe to page 2
-      await tester.drag(find.byType(PageView), const Offset(-400, 0));
-      await tester.pumpAndSettle();
+      // Swipe through all 7 slides to the last one
+      for (int i = 0; i < 6; i++) {
+        await tester.drag(find.byType(PageView), const Offset(-400, 0));
+        await tester.pumpAndSettle();
+      }
 
-      // Swipe to page 3
-      await tester.drag(find.byType(PageView), const Offset(-400, 0));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Your Privacy, Guaranteed'), findsOneWidget);
+      expect(find.text('100% Private & Offline'), findsOneWidget);
       expect(find.text('Get Started'), findsOneWidget);
       expect(find.text('Next'), findsNothing);
+      expect(find.text('Skip'), findsNothing);
     });
 
-    testWidgets('dot indicators update on page change', (tester) async {
+    testWidgets('dot indicators match slide count', (tester) async {
       await tester.pumpWidget(buildOnboarding());
 
-      // Find animated containers (dot indicators)
       final dots = find.byType(AnimatedContainer);
-      expect(dots, findsNWidgets(3));
-
-      // Swipe to page 2
-      await tester.drag(find.byType(PageView), const Offset(-400, 0));
-      await tester.pumpAndSettle();
-
-      // Dots should still be 3
-      expect(find.byType(AnimatedContainer), findsNWidgets(3));
+      expect(dots, findsNWidgets(7));
     });
 
     testWidgets('Next button advances to next page', (tester) async {
       await tester.pumpWidget(buildOnboarding());
 
-      expect(find.text('Scan Anything'), findsOneWidget);
+      expect(find.text('Welcome to LensVault'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Stay Organized'), findsOneWidget);
+      expect(find.text('Scan Documents, Receipts & Cards'), findsOneWidget);
     });
 
     testWidgets('onboarding key constant is correct', (tester) async {

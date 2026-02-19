@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lens_vault/domain/entities/detected_table.dart';
 import 'package:lens_vault/services/export_service.dart';
-import 'package:share_plus/share_plus.dart';
 
-class TableViewScreen extends StatefulWidget {
+class TableViewScreen extends ConsumerStatefulWidget {
   final DetectedTable table;
 
   const TableViewScreen({super.key, required this.table});
 
   @override
-  State<TableViewScreen> createState() => _TableViewScreenState();
+  ConsumerState<TableViewScreen> createState() => _TableViewScreenState();
 }
 
-class _TableViewScreenState extends State<TableViewScreen> {
+class _TableViewScreenState extends ConsumerState<TableViewScreen> {
   late List<TextEditingController> _headerControllers;
   late List<List<TextEditingController>> _rowControllers;
   bool _firstRowAsHeader = true;
@@ -56,11 +56,10 @@ class _TableViewScreenState extends State<TableViewScreen> {
   Future<void> _exportCsv() async {
     final table = _getCurrentTable();
     final exportService = ExportService();
-    final path = await exportService.exportAsCsv(table);
-
+    final path = await exportService.exportCsvToDownloads(table);
     if (mounted) {
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(path)]),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved to Downloads: ${path.split('/').last}')),
       );
     }
   }

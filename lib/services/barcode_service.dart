@@ -114,13 +114,22 @@ class BarcodeService {
     try {
       final inputImage = InputImage.fromFilePath(imagePath);
       final barcodes = await _barcodeScanner.processImage(inputImage);
-      return barcodes.map(_toBarcodeResult).toList();
+      return barcodes.map(toBarcodeResult).toList();
     } catch (e) {
       return [];
     }
   }
 
-  BarcodeResult _toBarcodeResult(Barcode barcode) {
+  Future<List<BarcodeResult>> scanInputImage(InputImage inputImage) async {
+    try {
+      final barcodes = await _barcodeScanner.processImage(inputImage);
+      return barcodes.map(toBarcodeResult).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  BarcodeResult toBarcodeResult(Barcode barcode) {
     String? url;
     String? phone;
     String? email;

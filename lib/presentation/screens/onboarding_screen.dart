@@ -18,21 +18,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _slides = [
     _SlideData(
       icon: Icons.document_scanner,
-      title: 'Scan Anything',
+      title: 'Welcome to LensVault',
       description:
-          'Capture and digitize documents, receipts, business cards, and more with your camera.',
+          'Your private document scanner. Everything stays on your device — always.',
+    ),
+    _SlideData(
+      icon: Icons.camera_alt,
+      title: 'Scan Documents, Receipts & Cards',
+      description:
+          'Point your camera at any document. AI-powered OCR extracts text instantly.',
+    ),
+    _SlideData(
+      icon: Icons.auto_awesome,
+      title: 'Smart Content Detection',
+      description:
+          'Automatically detects receipts, business cards, and tables. Parse structured data with one tap.',
     ),
     _SlideData(
       icon: Icons.folder_copy,
-      title: 'Stay Organized',
+      title: 'Folders, Tags & Search',
       description:
-          'Create folders, add tags, and use full-text search to find your scans instantly.',
+          'Organize scans into folders, add tags, and find anything with full-text search.',
     ),
     _SlideData(
-      icon: Icons.security,
-      title: 'Your Privacy, Guaranteed',
+      icon: Icons.share,
+      title: 'Export PDF, CSV & More',
       description:
-          '100% offline. No cloud. No tracking. All your data stays encrypted on your device.',
+          'Export as searchable PDF, share text, or save tables as CSV. Translate text into 50+ languages.',
+    ),
+    _SlideData(
+      icon: Icons.qr_code_scanner,
+      title: 'QR Codes & Handwriting',
+      description:
+          'Scan or generate QR codes. Recognize handwritten text with digital ink recognition.',
+    ),
+    _SlideData(
+      icon: Icons.shield,
+      title: '100% Private & Offline',
+      description:
+          'No cloud. No tracking. Encrypted vault with PIN and biometric protection for sensitive documents.',
     ),
   ];
 
@@ -71,23 +95,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Skip button
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: TextButton(
-                  key: const ValueKey('skip_button'),
-                  onPressed: _completeOnboarding,
-                  child: Text(
-                    'Skip',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant,
+            // Skip button (hidden on last page)
+            if (!_isLastPage)
+              Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TextButton(
+                    key: const ValueKey('skip_button'),
+                    onPressed: _completeOnboarding,
+                    child: Text(
+                      'Skip',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              )
+            else
+              const SizedBox(height: 56),
 
             // Page content
             Expanded(

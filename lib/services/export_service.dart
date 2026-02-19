@@ -60,6 +60,7 @@ class ExportService {
     List<ScanResult> results, {
     PdfExportMode mode = PdfExportMode.searchable,
     String? fileName,
+    double margin = 24,
   }) async {
     final pdf = pw.Document(
       author: 'LensVault',
@@ -68,7 +69,7 @@ class ExportService {
     );
 
     for (final scan in results) {
-      await _addPage(pdf, scan, mode);
+      await _addPage(pdf, scan, mode, margin: margin);
     }
 
     if (results.isEmpty) {
@@ -124,14 +125,33 @@ class ExportService {
     return file.path;
   }
 
-  Future<void> _addPage(pw.Document pdf, ScanResult scan, PdfExportMode mode) async {
+  /// Export a DetectedTable as CSV and save to Downloads folder.
+  Future<String> exportCsvToDownloads(DetectedTable table, {String? fileName}) async {
+    final csv = table.toCsv();
+    final name = (fileName ?? 'table_${DateTime.now().millisecondsSinceEpoch}')
+        .replaceAll(RegExp(r'[^\w\s-]'), '')
+        .trim();
+
+    // Android Downloads directory
+    final downloadsDir = Directory('/storage/emulated/0/Download');
+    if (!await downloadsDir.exists()) {
+      // Fallback to temp
+      return exportAsCsv(table, fileName: fileName);
+    }
+
+    final file = File('${downloadsDir.path}/$name.csv');
+    await file.writeAsString(csv);
+    return file.path;
+  }
+
+  Future<void> _addPage(pw.Document pdf, ScanResult scan, PdfExportMode mode, {double margin = 24}) async {
     switch (mode) {
       case PdfExportMode.imagesOnly:
-        await _addImagePage(pdf, scan.imagePath);
+        await _addImagePage(pdf, scan.imagePath, margin: margin);
       case PdfExportMode.textOnly:
-        _addTextPage(pdf, scan.extractedText);
+        _addTextPage(pdf, scan.extractedText, margin: margin);
       case PdfExportMode.both:
-        await _addCombinedPage(pdf, scan.imagePath, scan.extractedText);
+        await _addCombinedPage(pdf, scan.imagePath, scan.extractedText, margin: margin);
       case PdfExportMode.searchable:
         await _addSearchablePage(pdf, scan);
     }
@@ -237,7 +257,7 @@ class ExportService {
     return (sizePerLine * 0.7).clamp(4.0, 24.0);
   }
 
-  Future<void> _addImagePage(pw.Document pdf, String imagePath) async {
+  Future<void> _addImagePage(pw.Document pdf, String imagePath, {double margin = 24}) async {
     final imageBytes = await _readImageBytes(imagePath);
     if (imageBytes == null) return;
 
@@ -245,19 +265,19 @@ class ExportService {
 
     pdf.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(24),
+      margin: pw.EdgeInsets.all(margin),
       build: (context) => pw.Center(
         child: pw.Image(image, fit: pw.BoxFit.contain),
       ),
     ));
   }
 
-  void _addTextPage(pw.Document pdf, String text) {
+  void _addTextPage(pw.Document pdf, String text, {double margin = 24}) {
     if (text.isEmpty) return;
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(40),
+      margin: pw.EdgeInsets.all(margin),
       build: (context) => [
         pw.Paragraph(
           text: text,
@@ -267,7 +287,7 @@ class ExportService {
     ));
   }
 
-  Future<void> _addCombinedPage(pw.Document pdf, String imagePath, String text) async {
+  Future<void> _addCombinedPage(pw.Document pdf, String imagePath, String text, {double margin = 24}) async {
     final imageBytes = await _readImageBytes(imagePath);
     pw.ImageProvider? image;
     if (imageBytes != null) {
@@ -276,7 +296,7 @@ class ExportService {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(24),
+      margin: pw.EdgeInsets.all(margin),
       build: (context) => [
         if (image != null)
           pw.Container(

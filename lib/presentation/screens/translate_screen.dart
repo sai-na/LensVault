@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lens_vault/services/clipboard_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:lens_vault/services/translation_service.dart';
@@ -171,11 +171,11 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
 
   Future<void> _copyTranslation() async {
     if (_translatedText.isEmpty) return;
-    final msg = await ClipboardService.copyWithAutoClear(_translatedText);
+    await Clipboard.setData(ClipboardData(text: _translatedText));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
+      const SnackBar(
+        content: Text('Copied to clipboard'),
         duration: const Duration(seconds: 2),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:async/async.dart';
 import 'package:drift/drift.dart';
 import 'package:lens_vault/data/database/app_database.dart'
     hide Folder;
@@ -33,13 +34,19 @@ class FolderRepository {
   }
 
   Stream<List<Folder>> watchAllFolders() {
-    final folderStream = (_db.select(_db.folders)
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .watch();
+    return Stream.multi((controller) async {
+      // Emit current data immediately so the UI doesn't stay on loading.
+      controller.add(await getAllFolders());
 
-    return folderStream.asyncMap((rows) async {
-      final counts = await _countAllItems();
-      return rows.map((row) => _toFolder(row, counts[row.id] ?? 0)).toList();
+      // Then watch for changes across all relevant tables.
+      final combined = StreamGroup.merge([
+        _db.tableUpdates(TableUpdateQuery.onTable(_db.folders)),
+        _db.tableUpdates(TableUpdateQuery.onTable(_db.scans)),
+        _db.tableUpdates(TableUpdateQuery.onTable(_db.projects)),
+      ]);
+      await for (final _ in combined) {
+        controller.add(await getAllFolders());
+      }
     });
   }
 
@@ -136,6 +143,16 @@ class FolderRepository {
       result[id] = (projectCounts[id] ?? 0) + (scanCounts[id] ?? 0);
     }
     return result;
+  }
+
+  Future<Folder?> getAllScansFolder() async {
+    final row = await (_db.select(_db.folders)
+          ..where(
+              (t) => t.name.equals('All Scans') & t.isDefault.equals(true)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    final count = await _countItems(row.id);
+    return _toFolder(row, count);
   }
 
   Future<Folder?> getVaultFolder() async {

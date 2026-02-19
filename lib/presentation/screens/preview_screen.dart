@@ -331,7 +331,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
           // Processing progress overlay
           if (_isProcessing && _imagePaths.length > 1)
             Container(
-              color: Colors.black54,
+              color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
               child: Center(
                 child: Card(
                   margin: const EdgeInsets.all(32),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lens_vault/services/clipboard_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart'
     hide Ink;
@@ -150,11 +150,11 @@ class _HandwritingScreenState extends ConsumerState<HandwritingScreen> {
 
   Future<void> _copyText() async {
     if (_recognizedText.isEmpty) return;
-    final msg = await ClipboardService.copyWithAutoClear(_recognizedText);
+    await Clipboard.setData(ClipboardData(text: _recognizedText));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
+      const SnackBar(
+        content: Text('Copied to clipboard'),
         duration: const Duration(seconds: 2),
       ),
     );
