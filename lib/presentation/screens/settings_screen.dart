@@ -75,14 +75,14 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Report bug'),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => _launchUrl(
-              'mailto:lensvault.app@gmail.com?subject=Bug%20Report',
+              'mailto:meruappsdev@gmail.com?subject=Bug%20Report',
             ),
           ),
           ListTile(
             leading: const Icon(Icons.mail_outline),
             title: const Text('Contact'),
             trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: () => _launchUrl('mailto:lensvault.app@gmail.com'),
+            onTap: () => _launchUrl('mailto:meruappsdev@gmail.com'),
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),

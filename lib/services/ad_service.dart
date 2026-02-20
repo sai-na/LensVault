@@ -2,19 +2,22 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AdService {
-  // Test ad unit IDs — replace with real IDs before Play Store launch
   static const String _bannerAdUnitId =
-      'ca-app-pub-3940256099942544/6300978111';
+      'ca-app-pub-2567625525706955/9710285007';
   static const String _interstitialAdUnitId =
-      'ca-app-pub-3940256099942544/1033173712';
+      'ca-app-pub-2567625525706955/4018974624';
+  static const String _appOpenAdUnitId =
+      'ca-app-pub-2567625525706955/8624833423';
 
   static const String _scanCountKey = 'ad_scan_count';
   static const int _interstitialInterval = 5;
 
   BannerAd? _bannerAd;
   InterstitialAd? _interstitialAd;
+  AppOpenAd? _appOpenAd;
   bool _isBannerLoaded = false;
   bool _isInterstitialLoaded = false;
+  bool _isAppOpenLoaded = false;
 
   /// Premium users don't see ads. Placeholder for Task 20.
   bool isPremium = false;
@@ -114,12 +117,57 @@ class AdService {
     return prefs.getInt(_scanCountKey) ?? 0;
   }
 
+  /// Loads an app open ad for display when the app resumes.
+  void loadAppOpenAd() {
+    if (isPremium) return;
+
+    AppOpenAd.load(
+      adUnitId: _appOpenAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpenAd = ad;
+          _isAppOpenLoaded = true;
+        },
+        onAdFailedToLoad: (error) {
+          _isAppOpenLoaded = false;
+          _appOpenAd = null;
+        },
+      ),
+    );
+  }
+
+  /// Shows app open ad when app comes to foreground.
+  void showAppOpenAd() {
+    if (isPremium || !_isAppOpenLoaded || _appOpenAd == null) return;
+
+    _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _appOpenAd = null;
+        _isAppOpenLoaded = false;
+        loadAppOpenAd();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _appOpenAd = null;
+        _isAppOpenLoaded = false;
+        loadAppOpenAd();
+      },
+    );
+
+    _appOpenAd!.show();
+  }
+
   void dispose() {
     _bannerAd?.dispose();
     _bannerAd = null;
     _interstitialAd?.dispose();
     _interstitialAd = null;
+    _appOpenAd?.dispose();
+    _appOpenAd = null;
     _isBannerLoaded = false;
     _isInterstitialLoaded = false;
+    _isAppOpenLoaded = false;
   }
 }

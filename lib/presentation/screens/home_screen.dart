@@ -168,108 +168,116 @@ PopupMenuButton<String>(
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const UsageLimitBanner(key: ValueKey('usage_limit_banner')),
 
-            // Greeting
-            const SizedBox(height: 8),
-            Text(
-              'Welcome to LensVault',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Your private, offline document scanner',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-
-            // Hero scan card
-            const SizedBox(height: 20),
-            _HeroScanCard(
-              key: const ValueKey('hero_scan'),
-              onTap: () => _startScan(context, ref),
-            ),
-
-            // Quick Actions
-            const SizedBox(height: 24),
-            Text(
-              'Quick Actions',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 2.4,
-              children: [
-                _ActionCard(
-                  key: const ValueKey('action_qr_scan'),
-                  icon: Icons.qr_code_scanner,
-                  label: 'QR / Barcode',
-                  onTap: () => _startBarcodeScan(context, ref),
-                ),
-                _ActionCard(
-                  key: const ValueKey('action_handwriting'),
-                  icon: Icons.draw,
-                  label: 'Handwriting',
-                  onTap: () => context.push('/handwriting'),
-                ),
-                _ActionCard(
-                  key: const ValueKey('action_qr_gen'),
-                  icon: Icons.qr_code,
-                  label: 'QR Generator',
-                  onTap: () => context.push('/qr-generator'),
-                ),
-                _ActionCard(
-                  key: const ValueKey('action_translate'),
-                  icon: Icons.translate,
-                  label: 'Translate',
-                  onTap: () => context.push('/translate'),
-                ),
-              ],
-            ),
-
-            // Quick Access
-            const SizedBox(height: 24),
-            Text(
-              'Quick Access',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _QuickAccessTile(
-                    key: const ValueKey('tile_folders'),
-                    icon: Icons.folder_outlined,
-                    label: 'Folders',
-                    onTap: () => context.push('/folders'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Greeting
+                  const SizedBox(height: 8),
+                  Text(
+                    'Welcome to LensVault',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _QuickAccessTile(
-                    key: const ValueKey('tile_spending'),
-                    icon: Icons.bar_chart,
-                    label: 'Spending',
-                    onTap: () => context.push('/spending'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your private, offline document scanner',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+
+                  // Hero scan card
+                  const SizedBox(height: 20),
+                  _HeroScanCard(
+                    key: const ValueKey('hero_scan'),
+                    onTap: () => _startScan(context, ref),
+                  ),
+
+                  // Quick Actions
+                  const SizedBox(height: 24),
+                  Text(
+                    'Quick Actions',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 2.4,
+                    children: [
+                      _ActionCard(
+                        key: const ValueKey('action_qr_scan'),
+                        icon: Icons.qr_code_scanner,
+                        label: 'QR / Barcode',
+                        onTap: () => _startBarcodeScan(context, ref),
+                      ),
+                      _ActionCard(
+                        key: const ValueKey('action_handwriting'),
+                        icon: Icons.draw,
+                        label: 'Handwriting',
+                        onTap: () => context.push('/handwriting'),
+                      ),
+                      _ActionCard(
+                        key: const ValueKey('action_qr_gen'),
+                        icon: Icons.qr_code,
+                        label: 'QR Generator',
+                        onTap: () => context.push('/qr-generator'),
+                      ),
+                      _ActionCard(
+                        key: const ValueKey('action_translate'),
+                        icon: Icons.translate,
+                        label: 'Translate',
+                        onTap: () => context.push('/translate'),
+                      ),
+                    ],
+                  ),
+
+                  // Quick Access
+                  const SizedBox(height: 24),
+                  Text(
+                    'Quick Access',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _QuickAccessTile(
+                          key: const ValueKey('tile_folders'),
+                          icon: Icons.folder_outlined,
+                          label: 'Folders',
+                          onTap: () => context.push('/folders'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _QuickAccessTile(
+                          key: const ValueKey('tile_spending'),
+                          icon: Icons.bar_chart,
+                          label: 'Spending',
+                          onTap: () => context.push('/spending'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),

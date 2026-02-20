@@ -1,0 +1,196 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0A0E1A;
+  --surface: #111827;
+  --border: #1E293B;
+  --text: #E2E8F0;
+  --text-muted: #94A3B8;
+  --accent: #00E5FF;
+  --accent-dim: rgba(0, 229, 255, 0.12);
+  --blue: #2962FF;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 80px 24px 60px;
+}
+
+.hero-icon {
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+  margin-bottom: 24px;
+}
+
+.hero h1 {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero .tagline {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+}
+
+.store-badge {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.store-badge img {
+  height: 56px;
+}
+
+/* Features */
+.features {
+  padding: 60px 24px;
+}
+
+.features h2 {
+  text-align: center;
+  font-size: 1.6rem;
+  margin-bottom: 40px;
+  color: var(--accent);
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.feature-card .icon {
+  font-size: 1.8rem;
+  margin-bottom: 12px;
+}
+
+.feature-card h3 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.feature-card p {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* Privacy section on landing */
+.privacy-banner {
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--accent-dim);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.privacy-banner h2 {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.privacy-banner p {
+  color: var(--text-muted);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 40px 24px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+
+footer a {
+  color: var(--text-muted);
+  margin: 0 12px;
+}
+
+footer a:hover { color: var(--accent); }
+
+/* Privacy page */
+.policy {
+  padding: 60px 24px 80px;
+}
+
+.policy h1 {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+
+.policy .updated {
+  color: var(--text-muted);
+  margin-bottom: 32px;
+}
+
+.policy h2 {
+  font-size: 1.2rem;
+  margin-top: 32px;
+  margin-bottom: 8px;
+  color: var(--accent);
+}
+
+.policy p, .policy ul {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+}
+
+.policy ul {
+  padding-left: 24px;
+}
+
+.policy li {
+  margin-bottom: 6px;
+}
+
+/* 404 */
+.not-found {
+  text-align: center;
+  padding: 120px 24px;
+}
+
+.not-found h1 {
+  font-size: 4rem;
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .hero h1 { font-size: 1.8rem; }
+  .hero .tagline { font-size: 1rem; }
+  .hero-icon { width: 88px; height: 88px; }
+  .features h2 { font-size: 1.3rem; }
+}

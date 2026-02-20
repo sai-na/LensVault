@@ -1,12 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Privacy-first: no cloud backup of user data -->
 <full-backup-content>
-    <!-- Include encrypted database -->
-    <include domain="database" path="." />
-    <!-- Include encrypted scan images -->
-    <include domain="file" path="app_flutter" />
-    <!-- Exclude encryption keys stored in secure storage -->
-    <exclude domain="sharedpref" path="FlutterSecureStorage" />
-    <!-- Exclude temporary files -->
-    <exclude domain="file" path="app_flutter/tmp" />
-    <exclude domain="cache" path="." />
+    <exclude domain="root" path="." />
 </full-backup-content>

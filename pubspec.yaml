@@ -64,6 +64,14 @@ dev_dependencies:
   marionette_mcp: ^0.2.4
   in_app_purchase_platform_interface: ^1.4.0
   plugin_platform_interface: ^2.1.8
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "app_icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "app_icon.png"
 
 flutter:
   uses-material-design: true
