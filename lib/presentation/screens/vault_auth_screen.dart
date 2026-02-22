@@ -22,10 +22,22 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
   bool _isConfirming = false;
   bool _isVerifyingOld = true; // For changePin mode
   Timer? _lockoutTimer;
+  final _pinController = TextEditingController();
+  final _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    _loadState();
+    _pinController.addListener(_onPinChanged);
+  }
+
+  Future<void> _loadState() async {
+    final vault = ref.read(vaultServiceProvider);
+    await vault.loadLockoutState();
+    if (vault.isLockedOut) {
+      _startLockoutTimer();
+    }
     if (widget.mode == VaultAuthMode.verify) {
       _tryBiometric();
     }
@@ -36,7 +48,35 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
   @override
   void dispose() {
     _lockoutTimer?.cancel();
+    _pinController.dispose();
+    _focusNode.dispose();
     super.dispose();
+  }
+
+  void _onPinChanged() {
+    final vault = ref.read(vaultServiceProvider);
+    if (vault.isLockedOut) {
+      _pinController.clear();
+      return;
+    }
+    final text = _pinController.text;
+    if (text.length <= 4) {
+      setState(() {
+        _pin = text;
+        _error = null;
+      });
+      if (text.length == 4) {
+        _submit();
+      }
+    } else {
+      _pinController.text = text.substring(0, 4);
+      _pinController.selection = const TextSelection.collapsed(offset: 4);
+    }
+  }
+
+  void _resetPin() {
+    _pinController.clear();
+    _focusNode.requestFocus();
   }
 
   Future<void> _tryBiometric() async {
@@ -50,28 +90,15 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
     if (success && mounted) {
       ref.read(vaultStateProvider.notifier).state = true;
       Navigator.pop(context, true);
+    } else if (mounted) {
+      // Delay to let biometric dialog fully dismiss before requesting keyboard
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+      _focusNode.unfocus();
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (!mounted) return;
+      _focusNode.requestFocus();
     }
-  }
-
-  void _onDigit(int digit) {
-    if (_pin.length >= 6) return;
-    setState(() {
-      _pin += digit.toString();
-      _error = null;
-    });
-
-    // Auto-submit only at exactly 6 digits
-    if (_pin.length == 6) {
-      Future.delayed(const Duration(milliseconds: 150), _submit);
-    }
-  }
-
-  void _onBackspace() {
-    if (_pin.isEmpty) return;
-    setState(() {
-      _pin = _pin.substring(0, _pin.length - 1);
-      _error = null;
-    });
   }
 
   Future<void> _submit() async {
@@ -83,15 +110,11 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
     if (widget.mode == VaultAuthMode.changePin && _isVerifyingOld) {
       final success = await vault.verifyPin(_pin);
       if (success) {
-        setState(() {
-          _isVerifyingOld = false;
-          _pin = '';
-        });
+        setState(() => _isVerifyingOld = false);
+        _resetPin();
       } else {
-        setState(() {
-          _error = 'Wrong PIN';
-          _pin = '';
-        });
+        setState(() => _error = 'Wrong PIN');
+        _resetPin();
       }
       return;
     }
@@ -102,9 +125,9 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       if (!_isConfirming) {
         setState(() {
           _firstPin = _pin;
-          _pin = '';
           _isConfirming = true;
         });
+        _resetPin();
         return;
       }
 
@@ -129,11 +152,11 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
         Navigator.pop(context, true);
       } else {
         setState(() {
-          _pin = '';
           _firstPin = null;
           _isConfirming = false;
           _error = 'PINs do not match. Try again.';
         });
+        _resetPin();
       }
       return;
     }
@@ -144,8 +167,8 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       setState(() {
         _error =
             'Too many attempts. Wait ${vault.lockoutRemaining.inSeconds}s';
-        _pin = '';
       });
+      _resetPin();
       return;
     }
 
@@ -163,8 +186,8 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
         _error = vault.isLockedOut
             ? 'Too many attempts. Wait ${vault.lockoutRemaining.inSeconds}s'
             : 'Wrong PIN (${vault.failedAttempts}/$maxAttempts attempts)';
-        _pin = '';
       });
+      _resetPin();
     }
   }
 
@@ -202,11 +225,13 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
 
   void _startLockoutTimer() {
     _lockoutTimer?.cancel();
+    _focusNode.unfocus();
     _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final vault = ref.read(vaultServiceProvider);
       if (!vault.isLockedOut) {
         timer.cancel();
         setState(() => _error = null);
+        _focusNode.requestFocus();
       } else {
         setState(() {
           _error =
@@ -232,12 +257,12 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       if (_isVerifyingOld) return 'Enter your current PIN to continue';
       return _isConfirming
           ? 'Re-enter your new PIN to confirm'
-          : 'Choose a 4-6 digit PIN';
+          : 'Choose a 4-digit PIN';
     }
     if (widget.mode == VaultAuthMode.setup) {
       return _isConfirming
           ? 'Re-enter your PIN to confirm'
-          : 'Choose a 4-6 digit PIN for your vault';
+          : 'Choose a 4-digit PIN for your vault';
     }
     return 'Enter your PIN to unlock the vault';
   }
@@ -250,7 +275,10 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
       appBar: AppBar(
         title: Text(_title),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => _focusNode.requestFocus(),
+        behavior: HitTestBehavior.opaque,
+        child: SafeArea(
         child: Column(
           children: [
             const Spacer(flex: 1),
@@ -274,7 +302,7 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
             // PIN dots
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(6, (index) {
+              children: List.generate(4, (index) {
                 final filled = index < _pin.length;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -311,125 +339,37 @@ class _VaultAuthScreenState extends ConsumerState<VaultAuthScreen> {
                   : null,
             ),
 
-            // Submit button (visible when 4-5 digits entered)
-            const SizedBox(height: 8),
+            // Hidden text field to trigger system keyboard
             SizedBox(
-              height: 40,
-              child: _pin.length >= 4 && _pin.length < 6
-                  ? FilledButton.tonal(
-                      key: const ValueKey('submit_pin_button'),
-                      onPressed: _submit,
-                      child: const Text('Submit'),
-                    )
-                  : null,
+              width: 0,
+              height: 0,
+              child: TextField(
+                controller: _pinController,
+                focusNode: _focusNode,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                decoration: const InputDecoration(
+                  counterText: '',
+                  border: InputBorder.none,
+                ),
+              ),
             ),
 
-            const Spacer(flex: 1),
+            if (widget.mode == VaultAuthMode.verify) ...[
+              const SizedBox(height: 16),
+              TextButton.icon(
+                onPressed: _tryBiometric,
+                icon: const Icon(Icons.fingerprint),
+                label: const Text('Use Fingerprint'),
+              ),
+            ],
 
-            // Numpad
-            _Numpad(
-              key: const ValueKey('numpad'),
-              onDigit: _onDigit,
-              onBackspace: _onBackspace,
-              onBiometric: widget.mode == VaultAuthMode.verify
-                  ? _tryBiometric
-                  : null,
-            ),
-
-            const SizedBox(height: 32),
+            const Spacer(flex: 2),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Numpad extends StatelessWidget {
-  final ValueChanged<int> onDigit;
-  final VoidCallback onBackspace;
-  final VoidCallback? onBiometric;
-
-  const _Numpad({
-    super.key,
-    required this.onDigit,
-    required this.onBackspace,
-    this.onBiometric,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 48),
-      child: Column(
-        children: [
-          _buildRow([1, 2, 3]),
-          _buildRow([4, 5, 6]),
-          _buildRow([7, 8, 9]),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _buildSpecialButton(
-                onBiometric != null
-                    ? IconButton(
-                        key: const ValueKey('biometric_button'),
-                        icon: const Icon(Icons.fingerprint),
-                        iconSize: 28,
-                        onPressed: onBiometric,
-                      )
-                    : const SizedBox(width: 64),
-              ),
-              _buildDigitButton(0),
-              _buildSpecialButton(
-                IconButton(
-                  key: const ValueKey('backspace_button'),
-                  icon: const Icon(Icons.backspace_outlined),
-                  iconSize: 24,
-                  onPressed: onBackspace,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRow(List<int> digits) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: digits.map(_buildDigitButton).toList(),
-    );
-  }
-
-  Widget _buildDigitButton(int digit) {
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: SizedBox(
-        width: 64,
-        height: 64,
-        child: TextButton(
-          key: ValueKey('digit_$digit'),
-          onPressed: () => onDigit(digit),
-          style: TextButton.styleFrom(
-            shape: const CircleBorder(),
-          ),
-          child: Text(
-            '$digit',
-            style: const TextStyle(fontSize: 24),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSpecialButton(Widget child) {
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: SizedBox(
-        width: 64,
-        height: 64,
-        child: Center(child: child),
-      ),
+    ),
     );
   }
 }

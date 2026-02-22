@@ -10,6 +10,7 @@ import 'package:lens_vault/domain/entities/scan_result.dart';
 import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 import 'package:lens_vault/presentation/screens/vault_auth_screen.dart';
+import 'package:lens_vault/presentation/screens/search_screen.dart';
 import 'package:lens_vault/presentation/widgets/folder_picker_sheet.dart';
 
 final _folderScansProvider =
@@ -175,19 +176,66 @@ class _FolderDetailScreenState extends ConsumerState<FolderDetailScreen> {
                 actions: [
                   if (folderAsync.valueOrNull?.isVault == true)
                     PopupMenuButton<String>(
-                      onSelected: (value) {
-                        if (value == 'change_pin') {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const VaultAuthScreen(
-                                mode: VaultAuthMode.changePin,
+                      onSelected: (value) async {
+                        switch (value) {
+                          case 'search':
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => SearchScreen(folderId: widget.folderId),
                               ),
-                            ),
-                          );
+                            );
+                          case 'biometric':
+                            final vault = ref.read(vaultServiceProvider);
+                            final enabled = await vault.isBiometricEnabled();
+                            await vault.setBiometricEnabled(!enabled);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  !enabled
+                                      ? 'Biometric unlock enabled'
+                                      : 'Biometric unlock disabled',
+                                ),
+                              ),
+                            );
+                          case 'change_pin':
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const VaultAuthScreen(
+                                  mode: VaultAuthMode.changePin,
+                                ),
+                              ),
+                            );
+                          case 'lock':
+                            final vault = ref.read(vaultServiceProvider);
+                            vault.lock();
+                            ref.read(vaultStateProvider.notifier).state = false;
+                            if (context.mounted) context.pop();
                         }
                       },
                       itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'search',
+                          child: Row(
+                            children: [
+                              Icon(Icons.search, size: 20),
+                              SizedBox(width: 12),
+                              Text('Search Vault'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'biometric',
+                          child: Row(
+                            children: [
+                              Icon(Icons.fingerprint, size: 20),
+                              SizedBox(width: 12),
+                              Text('Toggle Biometric'),
+                            ],
+                          ),
+                        ),
                         PopupMenuItem(
                           value: 'change_pin',
                           child: Row(
@@ -195,6 +243,16 @@ class _FolderDetailScreenState extends ConsumerState<FolderDetailScreen> {
                               Icon(Icons.lock_reset, size: 20),
                               SizedBox(width: 12),
                               Text('Change PIN'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'lock',
+                          child: Row(
+                            children: [
+                              Icon(Icons.lock_outline, size: 20),
+                              SizedBox(width: 12),
+                              Text('Lock Vault'),
                             ],
                           ),
                         ),

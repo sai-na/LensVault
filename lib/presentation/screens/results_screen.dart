@@ -351,10 +351,12 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     if (!mounted) return;
 
     // Offer to move to a folder
+    int? folderId = allScansFolder?.id;
     final folder = await showFolderPickerSheet(context, ref);
     if (folder != null) {
       final projectRepo2 = await ref.read(projectRepositoryProvider.future);
       await projectRepo2.moveProjectToFolder(projectId, folder.id);
+      folderId = folder.id;
     }
     if (!mounted) return;
 
@@ -367,16 +369,15 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
     triggerFeedback(ref, heavy: true);
 
-    // Defer setState to next frame so dialog teardown completes fully
+    // Navigate to project view with folders in the back stack
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() => _isSaved = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Saved to "$name"'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      context.go('/');
+      context.push('/folders');
+      if (folderId != null) {
+        context.push('/folder/$folderId');
+      }
+      context.push('/project/$projectId');
     });
   }
 

@@ -106,7 +106,17 @@ class _FolderPickerContent extends ConsumerWidget {
     if (vault.isUnlocked) return true;
 
     final hasPin = await vault.hasPin();
-    if (!hasPin || !context.mounted) return false;
+    if (!hasPin) {
+      if (!context.mounted) return false;
+      final result = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const VaultAuthScreen(mode: VaultAuthMode.setup),
+        ),
+      );
+      return result == true;
+    }
+    if (!context.mounted) return false;
 
     final result = await Navigator.push<bool>(
       context,

@@ -130,7 +130,7 @@ class ScanRepository {
 
   /// Search scans by extracted text, tags, and scan type.
   Future<List<ScanResult>> searchScans(String query,
-      {int? excludeFolderId}) async {
+      {int? excludeFolderId, int? onlyFolderId}) async {
     final q = query.trim();
     if (q.isEmpty) return [];
 
@@ -140,7 +140,9 @@ class ScanRepository {
           t.tags.like('%$q%') |
           t.scanType.like('%$q%'))
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
-    if (excludeFolderId != null) {
+    if (onlyFolderId != null) {
+      select.where((t) => t.folderId.equals(onlyFolderId));
+    } else if (excludeFolderId != null) {
       select.where(
           (t) => t.folderId.isNull() | t.folderId.equals(excludeFolderId).not());
     }

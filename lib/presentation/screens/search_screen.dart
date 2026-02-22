@@ -10,7 +10,9 @@ import 'package:lens_vault/presentation/providers/database_provider.dart';
 import 'package:lens_vault/presentation/widgets/encrypted_image.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+  final int? folderId;
+
+  const SearchScreen({super.key, this.folderId});
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -51,9 +53,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() => _isSearching = true);
 
     final db = await ref.read(appDatabaseProvider.future);
-    final vaultId = await ref.read(vaultFolderIdProvider.future);
     final repo = ScanRepository(db);
-    final results = await repo.searchScans(q, excludeFolderId: vaultId);
+    final List<ScanResult> results;
+    if (widget.folderId != null) {
+      results = await repo.searchScans(q, onlyFolderId: widget.folderId);
+    } else {
+      final vaultId = await ref.read(vaultFolderIdProvider.future);
+      results = await repo.searchScans(q, excludeFolderId: vaultId);
+    }
 
     if (!mounted) return;
     setState(() {
@@ -74,8 +81,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _searchController,
           autofocus: true,
           onChanged: _onSearchChanged,
-          decoration: const InputDecoration(
-            hintText: 'Search scans...',
+          decoration: InputDecoration(
+            hintText: widget.folderId != null ? 'Search vault...' : 'Search scans...',
             border: InputBorder.none,
           ),
           style: theme.textTheme.titleMedium,

@@ -7,8 +7,9 @@ import 'package:local_auth/local_auth.dart';
 class VaultService {
   static const _pinKey = 'lens_vault_pin_hash';
   static const _biometricKey = 'lens_vault_biometric_enabled';
+  static const _failedAttemptsKey = 'lens_vault_failed_attempts';
+  static const _lockoutUntilKey = 'lens_vault_lockout_until';
   static const int maxAttempts = 5;
-  static const Duration lockoutDuration = Duration(seconds: 30);
 
   final FlutterSecureStorage _storage;
   final LocalAuthentication _localAuth;
@@ -29,11 +30,18 @@ class VaultService {
   bool get isUnlocked => _isUnlocked;
   int get failedAttempts => _failedAttempts;
 
+  /// Progressive lockout duration based on failed attempts
+  Duration _getLockoutDuration() {
+    if (_failedAttempts >= 20) return const Duration(minutes: 15);
+    if (_failedAttempts >= 15) return const Duration(minutes: 5);
+    if (_failedAttempts >= 10) return const Duration(minutes: 2);
+    return const Duration(seconds: 30);
+  }
+
   bool get isLockedOut {
     if (_lockoutUntil == null) return false;
     if (DateTime.now().isAfter(_lockoutUntil!)) {
       _lockoutUntil = null;
-      _failedAttempts = 0;
       return false;
     }
     return true;
@@ -43,6 +51,49 @@ class VaultService {
     if (_lockoutUntil == null) return Duration.zero;
     final remaining = _lockoutUntil!.difference(DateTime.now());
     return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  /// Load persisted lockout state on startup
+  Future<void> loadLockoutState() async {
+    final attemptsStr = await _storage.read(key: _failedAttemptsKey);
+    if (attemptsStr != null) {
+      _failedAttempts = int.tryParse(attemptsStr) ?? 0;
+    }
+    final lockoutStr = await _storage.read(key: _lockoutUntilKey);
+    if (lockoutStr != null) {
+      final ms = int.tryParse(lockoutStr);
+      if (ms != null) {
+        final lockoutTime = DateTime.fromMillisecondsSinceEpoch(ms);
+        if (DateTime.now().isBefore(lockoutTime)) {
+          _lockoutUntil = lockoutTime;
+        } else {
+          // Lockout expired, but keep failed attempts count
+          await _storage.delete(key: _lockoutUntilKey);
+        }
+      }
+    }
+  }
+
+  Future<void> _persistLockoutState() async {
+    await _storage.write(
+      key: _failedAttemptsKey,
+      value: _failedAttempts.toString(),
+    );
+    if (_lockoutUntil != null) {
+      await _storage.write(
+        key: _lockoutUntilKey,
+        value: _lockoutUntil!.millisecondsSinceEpoch.toString(),
+      );
+    } else {
+      await _storage.delete(key: _lockoutUntilKey);
+    }
+  }
+
+  Future<void> _clearLockoutState() async {
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    await _storage.delete(key: _failedAttemptsKey);
+    await _storage.delete(key: _lockoutUntilKey);
   }
 
   String _hashPin(String pin) {
@@ -68,16 +119,16 @@ class VaultService {
 
     final inputHash = _hashPin(pin);
     if (inputHash == storedHash) {
-      _failedAttempts = 0;
-      _lockoutUntil = null;
+      await _clearLockoutState();
       _isUnlocked = true;
       return true;
     }
 
     _failedAttempts++;
     if (_failedAttempts >= maxAttempts) {
-      _lockoutUntil = DateTime.now().add(lockoutDuration);
+      _lockoutUntil = DateTime.now().add(_getLockoutDuration());
     }
+    await _persistLockoutState();
     return false;
   }
 
@@ -126,8 +177,7 @@ class VaultService {
       );
       if (success) {
         _isUnlocked = true;
-        _failedAttempts = 0;
-        _lockoutUntil = null;
+        await _clearLockoutState();
       }
       return success;
     } catch (_) {
