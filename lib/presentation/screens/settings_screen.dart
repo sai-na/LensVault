@@ -63,22 +63,6 @@ class SettingsScreen extends ConsumerWidget {
           // --- About & Support ---
           _SectionHeader(title: 'About & Support', theme: theme),
           ListTile(
-            leading: const Icon(Icons.star_outline),
-            title: const Text('Rate app'),
-            trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: () => _launchUrl(
-              'https://play.google.com/store/apps/details?id=com.lensvault.lens_vault',
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('Report bug'),
-            trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: () => _launchUrl(
-              'mailto:meruappsdev@gmail.com?subject=Bug%20Report',
-            ),
-          ),
-          ListTile(
             leading: const Icon(Icons.mail_outline),
             title: const Text('Contact'),
             trailing: const Icon(Icons.open_in_new, size: 18),
@@ -89,7 +73,7 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Privacy policy'),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => _launchUrl(
-              'https://lensvault.app/privacy',
+              'https://lensvault.web.app/privacy',
             ),
           ),
           ListTile(

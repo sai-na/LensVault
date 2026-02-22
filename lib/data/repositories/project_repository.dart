@@ -102,6 +102,18 @@ class ProjectRepository {
         .write(ScansCompanion(folderId: Value(folderId)));
   }
 
+  Future<void> deleteProjects(List<int> ids) async {
+    for (final id in ids) {
+      await deleteProject(id);
+    }
+  }
+
+  Future<void> moveProjectsToFolder(List<int> ids, int? folderId) async {
+    for (final id in ids) {
+      await moveProjectToFolder(id, folderId);
+    }
+  }
+
   Future<List<Project>> getProjectsByFolder(int folderId) async {
     final rows = await (_db.select(_db.projects)
           ..where((t) => t.folderId.equals(folderId))

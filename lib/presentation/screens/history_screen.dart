@@ -21,6 +21,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _isGridView = true;
   String? _selectedTag;
   bool _isBannerReady = false;
+  final Set<int> _selectedProjectIds = {};
+  bool _selectionMode = false;
 
   @override
   void initState() {
@@ -30,6 +32,86 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       if (mounted) setState(() => _isBannerReady = true);
     });
     adService.loadInterstitialAd();
+  }
+
+  void _enterSelectionMode(int projectId) {
+    setState(() {
+      _selectionMode = true;
+      _selectedProjectIds.add(projectId);
+    });
+  }
+
+  void _toggleSelection(int projectId) {
+    setState(() {
+      if (_selectedProjectIds.contains(projectId)) {
+        _selectedProjectIds.remove(projectId);
+        if (_selectedProjectIds.isEmpty) _selectionMode = false;
+      } else {
+        _selectedProjectIds.add(projectId);
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _selectionMode = false;
+      _selectedProjectIds.clear();
+    });
+  }
+
+  void _selectAll(List<Project> projects) {
+    setState(() {
+      _selectedProjectIds.addAll(projects.map((p) => p.id));
+    });
+  }
+
+  Future<void> _batchDelete() async {
+    final count = _selectedProjectIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Projects'),
+        content: Text(
+          'Delete $count project${count == 1 ? '' : 's'} and all their scans? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final repo = await ref.read(projectRepositoryProvider.future);
+    await repo.deleteProjects(_selectedProjectIds.toList());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Deleted $count project${count == 1 ? '' : 's'}')),
+    );
+    _exitSelectionMode();
+  }
+
+  Future<void> _batchMove() async {
+    final folder = await showFolderPickerSheet(context, ref);
+    if (folder == null || !mounted) return;
+
+    final repo = await ref.read(projectRepositoryProvider.future);
+    final count = _selectedProjectIds.length;
+    await repo.moveProjectsToFolder(_selectedProjectIds.toList(), folder.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Moved $count project${count == 1 ? '' : 's'} to ${folder.name}')),
+    );
+    _exitSelectionMode();
   }
 
   Future<void> _startScan() async {
@@ -123,8 +205,39 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final tagsAsync = ref.watch(allTagsProvider);
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
+    return PopScope(
+      canPop: !_selectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exitSelectionMode();
+      },
+      child: Scaffold(
+      appBar: _selectionMode
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: _exitSelectionMode,
+              ),
+              title: Text('${_selectedProjectIds.length} selected'),
+              actions: [
+                if (projectsAsync.valueOrNull != null)
+                  IconButton(
+                    icon: const Icon(Icons.select_all),
+                    tooltip: 'Select all',
+                    onPressed: () => _selectAll(projectsAsync.valueOrNull!),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.drive_file_move),
+                  tooltip: 'Move',
+                  onPressed: _selectedProjectIds.isNotEmpty ? _batchMove : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete),
+                  tooltip: 'Delete',
+                  onPressed: _selectedProjectIds.isNotEmpty ? _batchDelete : null,
+                ),
+              ],
+            )
+          : AppBar(
         title: const Text('Projects'),
         actions: [
           IconButton(
@@ -232,11 +345,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             }),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        key: const ValueKey('scan_fab'),
-        onPressed: _startScan,
-        child: const Icon(Icons.camera_alt),
-      ),
+      floatingActionButton: _selectionMode
+          ? null
+          : FloatingActionButton(
+              key: const ValueKey('scan_fab'),
+              onPressed: _startScan,
+              child: const Icon(Icons.camera_alt),
+            ),
+    ),
     );
   }
 
@@ -287,8 +403,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         final project = projects[index];
         return _ProjectGridCard(
           project: project,
-          onTap: () => context.push('/project/${project.id}'),
-          onLongPress: () => _showProjectOptions(project),
+          selected: _selectedProjectIds.contains(project.id),
+          selectionMode: _selectionMode,
+          onTap: () {
+            if (_selectionMode) {
+              _toggleSelection(project.id);
+            } else {
+              context.push('/project/${project.id}');
+            }
+          },
+          onLongPress: () {
+            if (_selectionMode) {
+              _toggleSelection(project.id);
+            } else {
+              _enterSelectionMode(project.id);
+            }
+          },
         );
       },
     );
@@ -302,8 +432,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         final project = projects[index];
         return _ProjectListTile(
           project: project,
-          onTap: () => context.push('/project/${project.id}'),
-          onLongPress: () => _showProjectOptions(project),
+          selected: _selectedProjectIds.contains(project.id),
+          selectionMode: _selectionMode,
+          onTap: () {
+            if (_selectionMode) {
+              _toggleSelection(project.id);
+            } else {
+              context.push('/project/${project.id}');
+            }
+          },
+          onLongPress: () {
+            if (_selectionMode) {
+              _toggleSelection(project.id);
+            } else {
+              _enterSelectionMode(project.id);
+            }
+          },
         );
       },
     );
@@ -314,11 +458,15 @@ class _ProjectGridCard extends StatelessWidget {
   final Project project;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final bool selected;
+  final bool selectionMode;
 
   const _ProjectGridCard({
     required this.project,
     required this.onTap,
     required this.onLongPress,
+    this.selected = false,
+    this.selectionMode = false,
   });
 
   @override
@@ -328,6 +476,12 @@ class _ProjectGridCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: theme.colorScheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -335,22 +489,36 @@ class _ProjectGridCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: thumbnailPath != null
-                  ? EncryptedImage(
-                      imagePath: thumbnailPath,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Center(
-                        child: Icon(
-                          Icons.folder,
-                          size: 48,
-                          color: theme.colorScheme.onSurfaceVariant,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  thumbnailPath != null
+                      ? EncryptedImage(
+                          imagePath: thumbnailPath,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: Center(
+                            child: Icon(
+                              Icons.folder,
+                              size: 48,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
+                  if (selectionMode)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Checkbox(
+                        value: selected,
+                        onChanged: (_) => onTap(),
                       ),
                     ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -384,11 +552,15 @@ class _ProjectListTile extends StatelessWidget {
   final Project project;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final bool selected;
+  final bool selectionMode;
 
   const _ProjectListTile({
     required this.project,
     required this.onTap,
     required this.onLongPress,
+    this.selected = false,
+    this.selectionMode = false,
   });
 
   @override
@@ -397,23 +569,28 @@ class _ProjectListTile extends StatelessWidget {
     final thumbnailPath = project.firstImagePath;
 
     return ListTile(
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: thumbnailPath != null
-              ? EncryptedImage(imagePath: thumbnailPath, fit: BoxFit.cover)
-              : Container(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.folder,
-                    size: 24,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-        ),
-      ),
+      leading: selectionMode
+          ? Checkbox(
+              value: selected,
+              onChanged: (_) => onTap(),
+            )
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: thumbnailPath != null
+                    ? EncryptedImage(imagePath: thumbnailPath, fit: BoxFit.cover)
+                    : Container(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: Icon(
+                          Icons.folder,
+                          size: 24,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+              ),
+            ),
       title: Text(
         project.name,
         maxLines: 1,
@@ -425,6 +602,7 @@ class _ProjectListTile extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      selected: selected,
       onTap: onTap,
       onLongPress: onLongPress,
     );

@@ -26,56 +26,184 @@ final _folderDetailProvider =
   return repo.getFolderById(folderId);
 });
 
-class FolderDetailScreen extends ConsumerWidget {
+class FolderDetailScreen extends ConsumerStatefulWidget {
   final int folderId;
 
   const FolderDetailScreen({super.key, required this.folderId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FolderDetailScreen> createState() => _FolderDetailScreenState();
+}
+
+class _FolderDetailScreenState extends ConsumerState<FolderDetailScreen> {
+  final Set<int> _selectedProjectIds = {};
+  bool _selectionMode = false;
+
+  int get folderId => widget.folderId;
+
+  void _enterSelectionMode(int projectId) {
+    setState(() {
+      _selectionMode = true;
+      _selectedProjectIds.add(projectId);
+    });
+  }
+
+  void _toggleSelection(int projectId) {
+    setState(() {
+      if (_selectedProjectIds.contains(projectId)) {
+        _selectedProjectIds.remove(projectId);
+        if (_selectedProjectIds.isEmpty) _selectionMode = false;
+      } else {
+        _selectedProjectIds.add(projectId);
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _selectionMode = false;
+      _selectedProjectIds.clear();
+    });
+  }
+
+  void _selectAll(List<Project> projects) {
+    setState(() {
+      _selectedProjectIds.addAll(projects.map((p) => p.id));
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    final count = _selectedProjectIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Projects'),
+        content: Text(
+          'Delete $count project${count == 1 ? '' : 's'} and all their scans? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final repo = await ref.read(projectRepositoryProvider.future);
+    await repo.deleteProjects(_selectedProjectIds.toList());
+    if (!mounted) return;
+    ref.invalidate(folderProjectsProvider(folderId));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Deleted $count project${count == 1 ? '' : 's'}')),
+    );
+    _exitSelectionMode();
+  }
+
+  Future<void> _moveSelected() async {
+    final folder = await showFolderPickerSheet(
+      context,
+      ref,
+      excludeFolderId: folderId,
+    );
+    if (folder == null || !mounted) return;
+
+    final repo = await ref.read(projectRepositoryProvider.future);
+    final count = _selectedProjectIds.length;
+    await repo.moveProjectsToFolder(_selectedProjectIds.toList(), folder.id);
+    if (!mounted) return;
+    ref.invalidate(folderProjectsProvider(folderId));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Moved $count project${count == 1 ? '' : 's'} to ${folder.name}')),
+    );
+    _exitSelectionMode();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final folderAsync = ref.watch(_folderDetailProvider(folderId));
     final projectsAsync = ref.watch(folderProjectsProvider(folderId));
     final scansAsync = ref.watch(_folderScansProvider(folderId));
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: folderAsync.when(
-          loading: () => const Text('Folder'),
-          error: (_, __) => const Text('Folder'),
-          data: (folder) => Text(folder?.name ?? 'Folder'),
-        ),
-        actions: [
-          if (folderAsync.valueOrNull?.isVault == true)
-            PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'change_pin') {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const VaultAuthScreen(
-                        mode: VaultAuthMode.changePin,
-                      ),
-                    ),
-                  );
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'change_pin',
-                  child: Row(
-                    children: [
-                      Icon(Icons.lock_reset, size: 20),
-                      SizedBox(width: 12),
-                      Text('Change PIN'),
-                    ],
-                  ),
+    return PopScope(
+      canPop: !_selectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exitSelectionMode();
+      },
+      child: Scaffold(
+        appBar: _selectionMode
+            ? AppBar(
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: _exitSelectionMode,
                 ),
-              ],
-            ),
-        ],
+                title: Text('${_selectedProjectIds.length} selected'),
+                actions: [
+                  if (projectsAsync.valueOrNull != null)
+                    IconButton(
+                      icon: const Icon(Icons.select_all),
+                      tooltip: 'Select all',
+                      onPressed: () => _selectAll(projectsAsync.valueOrNull!),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.drive_file_move),
+                    tooltip: 'Move',
+                    onPressed: _selectedProjectIds.isNotEmpty ? _moveSelected : null,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: 'Delete',
+                    onPressed: _selectedProjectIds.isNotEmpty ? _deleteSelected : null,
+                  ),
+                ],
+              )
+            : AppBar(
+                title: folderAsync.when(
+                  loading: () => const Text('Folder'),
+                  error: (_, __) => const Text('Folder'),
+                  data: (folder) => Text(folder?.name ?? 'Folder'),
+                ),
+                actions: [
+                  if (folderAsync.valueOrNull?.isVault == true)
+                    PopupMenuButton<String>(
+                      onSelected: (value) {
+                        if (value == 'change_pin') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const VaultAuthScreen(
+                                mode: VaultAuthMode.changePin,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'change_pin',
+                          child: Row(
+                            children: [
+                              Icon(Icons.lock_reset, size: 20),
+                              SizedBox(width: 12),
+                              Text('Change PIN'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+        body: _buildBody(context, ref, projectsAsync, scansAsync, theme),
       ),
-      body: _buildBody(context, ref, projectsAsync, scansAsync, theme),
     );
   }
 
@@ -86,7 +214,6 @@ class FolderDetailScreen extends ConsumerWidget {
     AsyncValue<List<ScanResult>> scansAsync,
     ThemeData theme,
   ) {
-    // Wait for both to load
     if (projectsAsync is AsyncLoading || scansAsync is AsyncLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -125,14 +252,25 @@ class FolderDetailScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
-        // Projects section
         ...projects.map((project) => _ProjectTile(
               project: project,
-              onTap: () => context.push('/project/${project.id}'),
-              onLongPress: () =>
-                  _showProjectOptions(context, ref, project, folderId),
+              selected: _selectedProjectIds.contains(project.id),
+              selectionMode: _selectionMode,
+              onTap: () {
+                if (_selectionMode) {
+                  _toggleSelection(project.id);
+                } else {
+                  context.push('/project/${project.id}');
+                }
+              },
+              onLongPress: () {
+                if (_selectionMode) {
+                  _toggleSelection(project.id);
+                } else {
+                  _enterSelectionMode(project.id);
+                }
+              },
             )),
-        // Divider between projects and scans
         if (projects.isNotEmpty && scans.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -141,7 +279,6 @@ class FolderDetailScreen extends ConsumerWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 )),
           ),
-        // Standalone scans
         ...scans.map((scan) => _ScanTile(
               scan: scan,
               onTap: () => context.push('/results', extra: [scan]),
@@ -150,82 +287,6 @@ class FolderDetailScreen extends ConsumerWidget {
             )),
       ],
     );
-  }
-
-  Future<void> _showProjectOptions(
-    BuildContext context,
-    WidgetRef ref,
-    Project project,
-    int currentFolderId,
-  ) async {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.drive_file_move),
-              title: const Text('Move to Another Folder'),
-              onTap: () => Navigator.pop(context, 'move'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.folder_off),
-              title: const Text('Remove from Folder'),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (action == null || !context.mounted) return;
-
-    final projectRepo = await ref.read(projectRepositoryProvider.future);
-
-    if (action == 'move') {
-      if (!context.mounted) return;
-      final folder = await showFolderPickerSheet(
-        context,
-        ref,
-        excludeFolderId: currentFolderId,
-      );
-      if (folder == null) return;
-      await projectRepo.moveProjectToFolder(project.id, folder.id);
-      if (!context.mounted) return;
-      ref.invalidate(folderProjectsProvider(currentFolderId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Moved "${project.name}" to ${folder.name}')),
-      );
-    } else if (action == 'remove') {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Remove from folder?'),
-          content: Text(
-            '"${project.name}" will be moved to your main library.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !context.mounted) return;
-      await projectRepo.moveProjectToFolder(project.id, null);
-      if (!context.mounted) return;
-      ref.invalidate(folderProjectsProvider(currentFolderId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Removed "${project.name}" from folder')),
-      );
-    }
   }
 
   Future<void> _showScanOptions(
@@ -289,9 +350,16 @@ class _ProjectTile extends StatelessWidget {
   final Project project;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final bool selected;
+  final bool selectionMode;
 
-  const _ProjectTile(
-      {required this.project, required this.onTap, this.onLongPress});
+  const _ProjectTile({
+    required this.project,
+    required this.onTap,
+    this.onLongPress,
+    this.selected = false,
+    this.selectionMode = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -299,20 +367,25 @@ class _ProjectTile extends StatelessWidget {
     final thumbnailPath = project.firstImagePath;
 
     return ListTile(
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: thumbnailPath != null
-              ? EncryptedImage(imagePath: thumbnailPath, fit: BoxFit.cover)
-              : Container(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  child: Icon(Icons.folder,
-                      size: 24, color: theme.colorScheme.onSurfaceVariant),
-                ),
-        ),
-      ),
+      leading: selectionMode
+          ? Checkbox(
+              value: selected,
+              onChanged: (_) => onTap(),
+            )
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: thumbnailPath != null
+                    ? EncryptedImage(imagePath: thumbnailPath, fit: BoxFit.cover)
+                    : Container(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: Icon(Icons.folder,
+                            size: 24, color: theme.colorScheme.onSurfaceVariant),
+                      ),
+              ),
+            ),
       title: Text(
         project.name,
         maxLines: 1,
@@ -324,6 +397,7 @@ class _ProjectTile extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      selected: selected,
       onTap: onTap,
       onLongPress: onLongPress,
     );
